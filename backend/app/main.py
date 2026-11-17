@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 
-app = FastAPI(title="Levitax Agent API")
+from app.core.config import get_setting
+
+app = FastAPI(title=get_setting().APP_NAME)
 
 
 @app.get("/health")
