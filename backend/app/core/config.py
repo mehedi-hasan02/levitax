@@ -19,20 +19,20 @@ class Settings(BaseSettings):
     # Database
     DB_HOST: str = "localhost"
     DB_PORT: int = 5433
-    POSTGRES_USER: str = "levitax"
-    POSTGRES_PASSWORD: SecretStr
-    POSTGRES_DB: str = "levitax"
+    DB_USER: str = "levitax"
+    DB_PASSWORD: SecretStr
+    DB_NAME: str = "levitax"
     DB_SCHEMA: str = "levitax"
 
     @property
     def DATABASE_URL(self) -> URL:
         return URL.create(
             drivername="postgresql+asyncpg",
-            username=self.POSTGRES_USER,
-            password=self.POSTGRES_PASSWORD.get_secret_value(),
+            username=self.DB_USER,
+            password=self.DB_PASSWORD.get_secret_value(),
             host=self.DB_HOST,
             port=self.DB_PORT,
-            database=self.POSTGRES_DB,
+            database=self.DB_NAME,
         )
 
 
