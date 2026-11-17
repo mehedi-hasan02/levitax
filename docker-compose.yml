@@ -3,10 +3,7 @@ services:
     image: pgvector/pgvector:pg17
     container_name: levitax-db
     restart: unless-stopped
-    environment:
-      POSTGRES_USER: ${DB_USER:-levitax}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in backend/.env}
-      POSTGRES_DB: ${DB_NAME:-levitax}
+    env_file: ./backend/.env
     ports:
       - "5433:5432"
     volumes:
