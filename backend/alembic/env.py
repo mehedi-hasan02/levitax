@@ -31,7 +31,6 @@ def run_migrations_offline() -> None:
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
-        version_table_schema=settings.DB_SCHEMA,
     )
     with context.begin_transaction():
         context.run_migrations()
@@ -39,12 +38,14 @@ def run_migrations_offline() -> None:
 
 def do_run_migrations(connection: Connection) -> None:
     # Create tables in the levitax schema, the same place the app looks.
+    # alembic_version lands there too, because levitax is first on the path.
+    # Don't also set version_table_schema: autogenerate would then fail to
+    # recognise alembic_version and generate a drop_table for it.
     connection.execute(text(f'SET search_path TO "{settings.DB_SCHEMA}", public'))
     connection.commit()
     context.configure(
         connection=connection,
         target_metadata=target_metadata,
-        version_table_schema=settings.DB_SCHEMA,
     )
     with context.begin_transaction():
         context.run_migrations()
