@@ -1,8 +1,10 @@
 .venv
 .env
-__pycache__
-*.pyc
-.pytest_cache
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
 .ruff_cache
 .mypy_cache
 tests
+**/.DS_Store
+
