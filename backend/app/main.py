@@ -11,6 +11,6 @@ register_exception_handlers(app)
 app.include_router(api_router)
 
 
-@app.get("/health")
-def health_check():
-    return {"status": "ok", "app": "Levitax Agent app"}
+# @app.get("/health")
+# def health_check():
+#     return {"status": "ok", "app": "Levitax Agent app"}
