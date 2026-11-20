@@ -1,0 +1,181 @@
+[
+  {
+    "service_code": "CONSULTANCY",
+    "service_name": "Consultancy and professional services",
+    "fiscal_year": "2025-26",
+    "tds_percent": "10.00",
+    "vds_percent": "15.00",
+    "tds_law_ref": "Income Tax Act 2023, withholding on professional services (sample)",
+    "vds_law_ref": "VAT & SD Act 2012, VDS rules (sample)"
+  },
+  {
+    "service_code": "CONSULTANCY",
+    "service_name": "Consultancy and professional services",
+    "fiscal_year": "2026-27",
+    "tds_percent": "10.00",
+    "vds_percent": "15.00",
+    "tds_law_ref": "Income Tax Act 2023, withholding on professional services (sample)",
+    "vds_law_ref": "VAT & SD Act 2012, VDS rules (sample)"
+  },
+
+  {
+    "service_code": "SUPPLY",
+    "service_name": "Supply of goods",
+    "fiscal_year": "2025-26",
+    "amount_from": "0",
+    "amount_to": "500000",
+    "tds_percent": "2.00",
+    "vds_percent": "7.50",
+    "tds_law_ref": "Income Tax Act 2023, withholding on supply (sample)",
+    "vds_law_ref": "VAT & SD Act 2012, VDS rules (sample)"
+  },
+  {
+    "service_code": "SUPPLY",
+    "service_name": "Supply of goods",
+    "fiscal_year": "2025-26",
+    "amount_from": "500000",
+    "amount_to": "2000000",
+    "tds_percent": "3.00",
+    "vds_percent": "7.50",
+    "tds_law_ref": "Income Tax Act 2023, withholding on supply (sample)",
+    "vds_law_ref": "VAT & SD Act 2012, VDS rules (sample)"
+  },
+  {
+    "service_code": "SUPPLY",
+    "service_name": "Supply of goods",
+    "fiscal_year": "2025-26",
+    "amount_from": "2000000",
+    "tds_percent": "5.00",
+    "vds_percent": "7.50",
+    "tds_law_ref": "Income Tax Act 2023, withholding on supply (sample)",
+    "vds_law_ref": "VAT & SD Act 2012, VDS rules (sample)"
+  },
+  {
+    "service_code": "SUPPLY",
+    "service_name": "Supply of goods",
+    "fiscal_year": "2026-27",
+    "amount_from": "0",
+    "amount_to": "500000",
+    "tds_percent": "2.50",
+    "vds_percent": "7.50",
+    "tds_law_ref": "Income Tax Act 2023, withholding on supply (sample)",
+    "vds_law_ref": "VAT & SD Act 2012, VDS rules (sample)"
+  },
+  {
+    "service_code": "SUPPLY",
+    "service_name": "Supply of goods",
+    "fiscal_year": "2026-27",
+    "amount_from": "500000",
+    "amount_to": "2000000",
+    "tds_percent": "4.00",
+    "vds_percent": "7.50",
+    "tds_law_ref": "Income Tax Act 2023, withholding on supply (sample)",
+    "vds_law_ref": "VAT & SD Act 2012, VDS rules (sample)"
+  },
+  {
+    "service_code": "SUPPLY",
+    "service_name": "Supply of goods",
+    "fiscal_year": "2026-27",
+    "amount_from": "2000000",
+    "tds_percent": "5.00",
+    "vds_percent": "7.50",
+    "tds_law_ref": "Income Tax Act 2023, withholding on supply (sample)",
+    "vds_law_ref": "VAT & SD Act 2012, VDS rules (sample)"
+  },
+
+  {
+    "service_code": "CLEANING",
+    "service_name": "Cleaning and maintenance services",
+    "fiscal_year": "2025-26",
+    "tds_percent": "10.00",
+    "vds_percent": "10.00",
+    "tds_law_ref": "Income Tax Act 2023 (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+  {
+    "service_code": "CLEANING",
+    "service_name": "Cleaning and maintenance services",
+    "fiscal_year": "2026-27",
+    "tds_percent": "10.00",
+    "vds_percent": "10.00",
+    "tds_law_ref": "Income Tax Act 2023 (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+
+  {
+    "service_code": "PRINTING",
+    "service_name": "Printing and packaging",
+    "fiscal_year": "2025-26",
+    "tds_percent": "5.00",
+    "vds_percent": "10.00",
+    "tds_law_ref": "Income Tax Act 2023 (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+  {
+    "service_code": "PRINTING",
+    "service_name": "Printing and packaging",
+    "fiscal_year": "2026-27",
+    "tds_percent": "5.00",
+    "vds_percent": "10.00",
+    "tds_law_ref": "Income Tax Act 2023 (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+
+  {
+    "service_code": "RENT",
+    "service_name": "House or office rent",
+    "fiscal_year": "2025-26",
+    "tds_percent": "5.00",
+    "vds_percent": "15.00",
+    "tds_law_ref": "Income Tax Act 2023, withholding on rent (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+  {
+    "service_code": "RENT",
+    "service_name": "House or office rent",
+    "fiscal_year": "2026-27",
+    "tds_percent": "5.00",
+    "vds_percent": "15.00",
+    "tds_law_ref": "Income Tax Act 2023, withholding on rent (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+
+  {
+    "service_code": "TRANSPORT",
+    "service_name": "Transport and carriage",
+    "fiscal_year": "2025-26",
+    "tds_percent": "5.00",
+    "vds_percent": "10.00",
+    "tds_law_ref": "Income Tax Act 2023 (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+  {
+    "service_code": "TRANSPORT",
+    "service_name": "Transport and carriage",
+    "fiscal_year": "2026-27",
+    "tds_percent": "5.00",
+    "vds_percent": "10.00",
+    "tds_law_ref": "Income Tax Act 2023 (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+
+  {
+    "service_code": "IT_SERVICES",
+    "service_name": "IT and software services",
+    "fiscal_year": "2025-26",
+    "tds_percent": "7.50",
+    "vds_percent": "5.00",
+    "tds_law_ref": "Income Tax Act 2023 (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)"
+  },
+  {
+    "service_code": "IT_SERVICES",
+    "service_name": "IT and software services",
+    "fiscal_year": "2026-27",
+    "tds_percent": "10.00",
+    "vds_percent": "5.00",
+    "tds_law_ref": "Income Tax Act 2023 (sample)",
+    "vds_law_ref": "VAT & SD Act 2012 (sample)",
+    "notes": "TDS raised from 7.50% in 2026-27 (sample change)."
+  }
+]

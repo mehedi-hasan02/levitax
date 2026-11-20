@@ -2,6 +2,7 @@ from fastapi import APIRouter
 from app.api.v1.health import router as health_router
 from app.modules.users.controllers import router as auth_router
 from app.modules.vendors.controllers import router as vendors_router
+from app.modules.rates.controllers import router as rates_router
 
 api_router = APIRouter(prefix="/api/v1")
 
@@ -9,3 +10,4 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(health_router)
 api_router.include_router(auth_router)
 api_router.include_router(vendors_router)
+api_router.include_router(rates_router)
