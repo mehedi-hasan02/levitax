@@ -13,14 +13,14 @@ logger = logging.getLogger(__name__)
 
 def error_response(
     status_code: int,
-    error: str,
+    code: str,
     message: str,
-    details: dict | None = None,
+    details: object = None,
     headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     return JSONResponse(
         status_code=status_code,
-        content={"error": error, "message": message, "details": details or {}},
+        content={"error": {"code": code, "message": message, "details": details}},
         headers=headers,
     )
 
@@ -29,7 +29,7 @@ async def app_error_handler(_: Request, exc: AppError) -> JSONResponse:
     headers = (
         {"WWW-Authenticate": "Bearer"} if isinstance(exc, AuthenticationError) else None
     )
-    return error_response(exc.status_code, exc.error, exc.message, exc.details, headers)
+    return error_response(exc.status_code, exc.code, exc.message, exc.details, headers)
 
 
 async def request_validation_handler(

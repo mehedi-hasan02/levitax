@@ -1,46 +1,60 @@
 class AppError(Exception):
-
     status_code = 400
-    error = "BAD_REQUEST"
+    code = "BAD_REQUEST"
 
-    def __init__(self, message: str, details: dict | None = None) -> None:
+    def __init__(
+        self, message: str, code: str | None = None, details: dict | None = None
+    ) -> None:
         super().__init__(message)
         self.message = message
-        self.details = details or {}
+        if code:
+            self.code = code
+        self.details = details
 
 
 class NotFoundError(AppError):
     status_code = 404
-    error = "NOT_FOUND"
 
     def __init__(self, resource: str, key: object) -> None:
         super().__init__(
-            f"{resource} '{key}' not found.",
-            {"resource": resource, "key": str(key)},
+            f"{resource} not found.",
+            code=f"{resource.upper()}_NOT_FOUND",
+            details={"key": str(key)},
         )
 
 
 class ConflictError(AppError):
     status_code = 409
-    error = "CONFLICT"
+    code = "CONFLICT"
 
 
 class AuthenticationError(AppError):
     status_code = 401
-    error = "UNAUTHORIZED"
+    code = "INVALID_CREDENTIALS"
 
-    def __init__(self, message: str = "Invalid email or password.") -> None:
-        super().__init__(message)
+    def __init__(
+        self, message: str = "Invalid email or password.", code: str | None = None
+    ) -> None:
+        super().__init__(message, code)
 
 
 class PermissionDeniedError(AppError):
     status_code = 403
-    error = "FORBIDDEN"
+    code = "FORBIDDEN"
 
-    def __init__(self, message: str = "You do not have permission to do this.") -> None:
-        super().__init__(message)
+    def __init__(
+        self,
+        message: str = "You do not have permission to do this.",
+        code: str | None = None,
+    ) -> None:
+        super().__init__(message, code)
 
 
 class BusinessRuleError(AppError):
     status_code = 422
-    error = "BUSINESS_RULE"
+    code = "BUSINESS_RULE"
+
+
+class UpstreamError(AppError):
+    status_code = 503
+    code = "UPSTREAM_UNAVAILABLE"

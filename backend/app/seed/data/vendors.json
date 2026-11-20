@@ -1,0 +1,123 @@
+[
+  {
+    "name": "Karnaphuli Consulting Ltd",
+    "vendor_type": "company",
+    "tin": "348219056712",
+    "bin": "0012345670101",
+    "contact_person": "Tanvir Hossain",
+    "phone": "01711000001",
+    "email": "accounts@karnaphuli-consulting.com.bd",
+    "address": "Agrabad C/A, Chattogram"
+  },
+  {
+    "name": "Padma Cleaning Services",
+    "vendor_type": "company",
+    "tin": "512873904561",
+    "bin": "0023456780202",
+    "contact_person": "Shirin Akter",
+    "phone": "01811000002",
+    "email": "billing@padmacleaning.com.bd",
+    "address": "Mohakhali DOHS, Dhaka"
+  },
+  {
+    "name": "Shapla Printing & Packaging",
+    "vendor_type": "company",
+    "tin": "671209438275",
+    "bin": "0034567890303",
+    "contact_person": "Rezaul Karim",
+    "phone": "01911000003",
+    "email": "orders@shaplaprinting.com.bd",
+    "address": "Banglabazar, Dhaka"
+  },
+  {
+    "name": "Meghna Office Supplies",
+    "vendor_type": "company",
+    "tin": "209384756120",
+    "bin": null,
+    "contact_person": "Arif Mahmud",
+    "phone": "01611000004",
+    "email": "sales@meghnasupplies.com.bd",
+    "address": "Nawabpur Road, Dhaka"
+  },
+  {
+    "name": "Jamuna Transport Co.",
+    "vendor_type": "company",
+    "tin": "835610294738",
+    "bin": "0045678900404",
+    "contact_person": "Kamal Uddin",
+    "phone": "01511000005",
+    "email": "ops@jamunatransport.com.bd",
+    "address": "Tejgaon Industrial Area, Dhaka"
+  },
+  {
+    "name": "Dr. Farhana Rahman",
+    "vendor_type": "individual",
+    "tin": "462918370512",
+    "bin": null,
+    "contact_person": "Dr. Farhana Rahman",
+    "phone": "01711000006",
+    "email": "farhana.rahman@consultant.com.bd",
+    "address": "Road 27, Dhanmondi, Dhaka"
+  },
+  {
+    "name": "Surma IT Solutions Ltd",
+    "vendor_type": "company",
+    "tin": "190283746501",
+    "bin": "0056789010505",
+    "contact_person": "Nusrat Jahan",
+    "phone": "01811000007",
+    "email": "billing@surmait.com.bd",
+    "address": "Zindabazar, Sylhet"
+  },
+  {
+    "name": "Rupsha Security Services",
+    "vendor_type": "company",
+    "tin": "735102948613",
+    "bin": "0067890120606",
+    "contact_person": "Major (Retd.) Habibur Rahman",
+    "phone": "01911000008",
+    "email": "accounts@rupshasecurity.com.bd",
+    "address": "KDA Avenue, Khulna"
+  },
+  {
+    "name": "Abdul Karim (Landlord)",
+    "vendor_type": "individual",
+    "tin": null,
+    "bin": null,
+    "contact_person": "Abdul Karim",
+    "phone": "01611000009",
+    "email": null,
+    "address": "Mirpur 10, Dhaka"
+  },
+  {
+    "name": "Gram Unnayan Sangstha",
+    "vendor_type": "ngo",
+    "tin": null,
+    "bin": "0078901230707",
+    "contact_person": "Selina Parvin",
+    "phone": "01511000010",
+    "email": "finance@gus.org.bd",
+    "address": "Bogura Sadar, Bogura"
+  },
+  {
+    "name": "Upazila Public Works Office",
+    "vendor_type": "government",
+    "tin": "584029163748",
+    "bin": "0089012340808",
+    "contact_person": "Executive Engineer",
+    "phone": "01711000011",
+    "email": null,
+    "address": "Savar, Dhaka"
+  },
+  {
+    "name": "Teesta Catering House",
+    "vendor_type": "company",
+    "tin": "927364018253",
+    "bin": "0090123450909",
+    "contact_person": "Mizanur Rahman",
+    "phone": "01811000012",
+    "email": "orders@teestacatering.com.bd",
+    "address": "Banani Road 11, Dhaka",
+    "is_active": false
+  }
+]
