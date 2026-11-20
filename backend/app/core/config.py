@@ -24,6 +24,10 @@ class Settings(BaseSettings):
     DB_NAME: str = "levitax"
     DB_SCHEMA: str = "levitax"
 
+    JWT_SECRET_KEY: SecretStr = Field(min_length=32)
+    JWT_ALGORITHM: str = "HS256"
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=60, gt=0)
+
     @property
     def DATABASE_URL(self) -> URL:
         return URL.create(
