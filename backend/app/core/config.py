@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=60, gt=0)
 
+    GEMINI_API_KEY: SecretStr
+    GEMINI_MODEL: str = "gemini-3.5-flash-lite"
+    LLM_TIMEOUT_SECONDS: int = Field(default=30, gt=0)
+
     @property
     def DATABASE_URL(self) -> URL:
         return URL.create(

@@ -58,3 +58,12 @@ class BusinessRuleError(AppError):
 class UpstreamError(AppError):
     status_code = 503
     code = "UPSTREAM_UNAVAILABLE"
+
+
+class LLMUnavailableError(UpstreamError):
+    code = "LLM_UNAVAILABLE"
+
+    def __init__(
+        self, message: str = "The AI assistant is unavailable. Please try again."
+    ) -> None:
+        super().__init__(message)
