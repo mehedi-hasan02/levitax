@@ -1,7 +1,14 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    EmailStr,
+    Field,
+    field_validator,
+    model_validator,
+)
 
 from app.modules.users.models import Role
 
@@ -40,3 +47,30 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
     expires_in: int
+
+
+class UserAdminUpdate(BaseModel):
+    role: Role | None = None
+    is_active: bool | None = None
+
+    @model_validator(mode="after")
+    def fields_not_null(self) -> "UserAdminUpdate":
+        for name in ("role", "is_active"):
+            if name in self.model_fields_set and getattr(self, name) is None:
+                raise ValueError(f"{name} cannot be null")
+        return self
+
+
+class UserFilters(BaseModel):
+    search: str | None = Field(default=None, min_length=2, max_length=100)
+    role: Role | None = None
+    is_active: bool | None = None
+    page: int = Field(default=1, ge=1)
+    size: int = Field(default=20, ge=1, le=100)
+
+
+class UserPage(BaseModel):
+    items: list[UserResponse]
+    total: int
+    page: int
+    size: int

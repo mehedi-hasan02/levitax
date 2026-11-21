@@ -1,10 +1,12 @@
 import asyncio
+import uuid
 
 from sqlalchemy.exc import IntegrityError
 
 from app.core.exceptions.errors import (
     AuthenticationError,
     ConflictError,
+    NotFoundError,
     PermissionDeniedError,
 )
 from app.core.security import (
@@ -16,7 +18,14 @@ from app.core.security import (
 )
 from app.modules.users.models import User
 from app.modules.users.repositories import UserRepository
-from app.modules.users.schemas import TokenResponse, UserCreate
+from app.modules.users.schemas import (
+    TokenResponse,
+    UserAdminUpdate,
+    UserCreate,
+    UserFilters,
+    UserPage,
+    UserResponse,
+)
 
 EMAIL_TAKEN_MESSAGE = "An account with this email already exists."
 TOKEN_INVALID_MESSAGE = "Invalid or expired token."
@@ -65,6 +74,35 @@ class UserService:
             raise AuthenticationError(TOKEN_INVALID_MESSAGE, code="TOKEN_INVALID")
         self._ensure_active(user)
         return user
+
+    async def get_user(self, user_id: uuid.UUID) -> User:
+        user = await self.repo.get_by_id(user_id)
+        if user is None:
+            raise NotFoundError("User", user_id)
+        return user
+
+    async def list_users(self, filters: UserFilters) -> UserPage:
+        items, total = await self.repo.search(filters)
+        return UserPage(
+            items=[UserResponse.model_validate(u) for u in items],
+            total=total,
+            page=filters.page,
+            size=filters.size,
+        )
+
+    async def update_user(
+        self, user_id: uuid.UUID, data: UserAdminUpdate, admin: User
+    ) -> User:
+        user = await self.get_user(user_id)
+        changes = data.model_dump(exclude_unset=True)
+        if user.id == admin.id and changes:
+            raise PermissionDeniedError(
+                "You cannot change your own role or status.",
+                code="CANNOT_MODIFY_SELF",
+            )
+        for field, value in changes.items():
+            setattr(user, field, value)
+        return await self.repo.save(user)
 
     @staticmethod
     def _ensure_active(user: User) -> None:
