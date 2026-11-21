@@ -1,9 +1,10 @@
 import uuid
 from decimal import Decimal
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.payments.models import Payment
 from app.modules.rates.models import DeductionRate
 from app.modules.rates.schemas import RateFilters
 
@@ -103,3 +104,7 @@ class RateRepository:
         )
         items = (await self.session.scalars(stmt)).all()
         return list(items), total or 0
+
+    async def is_used(self, rate_id: uuid.UUID) -> bool:
+        stmt = select(exists().where(Payment.rate_id == rate_id))
+        return bool(await self.session.scalar(stmt))

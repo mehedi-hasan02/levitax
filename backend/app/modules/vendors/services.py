@@ -66,4 +66,9 @@ class VendorService:
 
     async def delete(self, vendor_id: uuid.UUID) -> None:
         vendor = await self.get(vendor_id)
+        if await self.repo.has_payments(vendor.id):
+            raise ConflictError(
+                "This vendor has payments. Deactivate it instead.",
+                code="VENDOR_HAS_PAYMENTS",
+            )
         await self.repo.delete(vendor)

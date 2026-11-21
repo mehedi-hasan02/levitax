@@ -76,4 +76,8 @@ class RateService:
 
     async def delete(self, rate_id: uuid.UUID) -> None:
         rate = await self.get(rate_id)
+        if await self.repo.is_used(rate.id):
+            raise ConflictError(
+                "Payments used this rate, so it can't be deleted.", code="RATE_IN_USE"
+            )
         await self.repo.delete(rate)

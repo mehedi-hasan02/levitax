@@ -26,7 +26,7 @@ class RateCreate(BaseModel):
     service_name: str = Field(min_length=2, max_length=255)
     fiscal_year: str
     amount_from: Decimal = Field(
-        default=Decimal("0"), ge=0, max_digits=14, decimal_places=2
+        default=Decimal(0), ge=0, max_digits=14, decimal_places=2
     )
     amount_to: Decimal | None = Field(
         default=None, gt=0, max_digits=14, decimal_places=2

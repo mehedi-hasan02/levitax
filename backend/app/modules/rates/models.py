@@ -33,7 +33,7 @@ class DeductionRate(TimeStampMixin, Base):
     service_name: Mapped[str] = mapped_column(String(255))
     fiscal_year: Mapped[str] = mapped_column(String(7))
     amount_from: Mapped[Decimal] = mapped_column(
-        Numeric(14, 2), default=Decimal("0"), server_default="0"
+        Numeric(14, 2), default=Decimal(0), server_default="0"
     )
     amount_to: Mapped[Decimal | None] = mapped_column(Numeric(14, 2))
     tds_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2))

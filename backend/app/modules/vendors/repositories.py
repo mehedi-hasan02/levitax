@@ -1,8 +1,9 @@
 import uuid
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.modules.payments.models import Payment
 from app.modules.vendors.models import Vendor
 from app.modules.vendors.schemas import VendorFilters
 
@@ -74,3 +75,7 @@ class VendorRepository:
         )
         items = (await self.session.scalars(stmt)).all()
         return list(items), total or 0
+
+    async def has_payments(self, vendor_id: uuid.UUID) -> bool:
+        stmt = select(exists().where(Payment.vendor_id == vendor_id))
+        return bool(await self.session.scalar(stmt))
