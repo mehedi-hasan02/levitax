@@ -1,12 +1,16 @@
 import asyncio
 import json
 import random
-from datetime import date
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+from app.core.dates import DHAKA, today_in_dhaka
 from app.core.security import hash_password
 from app.db.session import SessionLocal, engine
+from app.modules.deadlines.models import ComplianceDeadline, DeadlineStatus, TaxType
+from app.modules.deadlines.repositories import DeadlineRepository
+from app.modules.deadlines.schemas import DeadlineCreate
 from app.modules.payments.repositories import PaymentRepository
 from app.modules.payments.schemas import DepositRequest, PaymentCreate
 from app.modules.payments.services import PaymentService
@@ -160,14 +164,95 @@ async def seed_payments(session, admin: User) -> None:
     print(f"Payments: {created} created.")
 
 
+FISCAL_YEAR = "2026-27"
+FY_MONTHS = [date(2026, m, 1) for m in range(7, 13)] + [
+    date(2027, m, 1) for m in range(1, 7)
+]
+MONTHLY_DEADLINES = [
+    # (tax type, title prefix, due day in the following month, law reference)
+    (
+        TaxType.TDS,
+        "TDS deposit",
+        14,
+        "Sample: Income Tax Act 2023, deposit of tax deducted at source",
+    ),
+    (
+        TaxType.VDS,
+        "VDS deposit",
+        15,
+        "Sample: VAT and SD Act 2012, deposit of VAT deducted at source",
+    ),
+    (
+        TaxType.VAT_RETURN,
+        "VAT return (Mushak-9.1)",
+        15,
+        "Sample: VAT and SD Act 2012, monthly VAT return",
+    ),
+]
+HALF_YEARLY_RETURNS = [
+    ("TDS return for July-December 2026", date(2027, 1, 31), "2026-27 H1"),
+    ("TDS return for January-June 2027", date(2027, 7, 31), "2026-27 H2"),
+]
+
+
+def build_deadlines() -> list[DeadlineCreate]:
+    rows = []
+    for month in FY_MONTHS:
+        due_month = date(month.year + month.month // 12, month.month % 12 + 1, 1)
+        for tax_type, label, due_day, law_ref in MONTHLY_DEADLINES:
+            rows.append(
+                DeadlineCreate(
+                    title=f"{label} for {month:%B %Y}",
+                    tax_type=tax_type,
+                    due_date=due_month.replace(day=due_day),
+                    period_label=f"{month:%Y-%m}",
+                    fiscal_year=FISCAL_YEAR,
+                    law_reference=law_ref,
+                )
+            )
+    for title, due_date, period in HALF_YEARLY_RETURNS:
+        rows.append(
+            DeadlineCreate(
+                title=title,
+                tax_type=TaxType.TDS_RETURN,
+                due_date=due_date,
+                period_label=period,
+                fiscal_year=FISCAL_YEAR,
+                law_reference="Sample: Income Tax Act 2023, withholding tax return",
+            )
+        )
+    return rows
+
+
+async def seed_deadlines(repo: DeadlineRepository) -> None:
+    rows = build_deadlines()
+    today = today_in_dhaka()
+    past_vds = [r for r in rows if r.tax_type == TaxType.VDS and r.due_date < today]
+    left_open = max(past_vds, key=lambda r: r.due_date, default=None)
+
+    created = 0
+    for row in rows:
+        if await repo.get_by_title_and_date(row.title, row.due_date):
+            continue
+        deadline = ComplianceDeadline(**row.model_dump())
+        if row.due_date < today and row is not left_open:
+            deadline.status = DeadlineStatus.DONE
+            deadline.completed_at = datetime.combine(
+                row.due_date - timedelta(days=1), time(16, 0), tzinfo=DHAKA
+            )
+        await repo.add(deadline)
+        created += 1
+    print(f"Deadlines: {created} created, {len(rows) - created} already existed.")
+
+
 async def main() -> None:
     try:
         async with SessionLocal() as session:
             admin = await seed_users(UserRepository(session))
             await seed_vendors(VendorRepository(session), admin)
             await seed_rates(RateRepository(session), admin)
-            await seed_rates(RateRepository(session), admin)
             await seed_payments(session, admin)
+            await seed_deadlines(DeadlineRepository(session))
             await session.commit()
     finally:
         await engine.dispose()
