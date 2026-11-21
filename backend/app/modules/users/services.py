@@ -18,7 +18,9 @@ from app.modules.users.models import User
 from app.modules.users.repositories import UserRepository
 from app.modules.users.schemas import TokenResponse, UserCreate
 
-EMAIL_TAKEN = "An account with this email already exists."
+EMAIL_TAKEN_MESSAGE = "An account with this email already exists."
+TOKEN_INVALID_MESSAGE = "Invalid or expired token."
+ACCOUNT_DISABLED_MESSAGE = "This account has been deactivated."
 
 
 class UserService:
@@ -27,14 +29,14 @@ class UserService:
 
     async def register(self, data: UserCreate) -> User:
         if await self.repo.email_exists(data.email):
-            raise ConflictError(EMAIL_TAKEN)
+            raise ConflictError(EMAIL_TAKEN_MESSAGE, code="EMAIL_TAKEN")
 
         hashed = await asyncio.to_thread(hash_password, data.password)
         user = User(email=data.email, full_name=data.full_name, hashed_password=hashed)
         try:
             return await self.repo.add(user)
         except IntegrityError as exc:
-            raise ConflictError(EMAIL_TAKEN) from exc
+            raise ConflictError(EMAIL_TAKEN_MESSAGE, code="EMAIL_TAKEN") from exc
 
     async def authenticate(self, email: str, password: str) -> User:
         user = await self.repo.get_by_email(email)
@@ -45,8 +47,7 @@ class UserService:
         if not await asyncio.to_thread(verify_password, password, user.hashed_password):
             raise AuthenticationError()
 
-        if not user.is_active:
-            raise PermissionDeniedError("This account has been deactivated.")
+        self._ensure_active(user)
         return user
 
     def issue_token(self, user: User) -> TokenResponse:
@@ -55,13 +56,19 @@ class UserService:
 
     async def get_user_from_token(self, token: str | None) -> User:
         if not token:
-            raise AuthenticationError("Not authenticated.")
+            raise AuthenticationError("Not authenticated.", code="NOT_AUTHENTICATED")
         user_id = decode_access_token(token)
         if user_id is None:
-            raise AuthenticationError("Invalid or expired token.")
+            raise AuthenticationError(TOKEN_INVALID_MESSAGE, code="TOKEN_INVALID")
         user = await self.repo.get_by_id(user_id)
         if user is None:
-            raise AuthenticationError("Invalid or expired token.")
-        if not user.is_active:
-            raise PermissionDeniedError("This account has been deactivated.")
+            raise AuthenticationError(TOKEN_INVALID_MESSAGE, code="TOKEN_INVALID")
+        self._ensure_active(user)
         return user
+
+    @staticmethod
+    def _ensure_active(user: User) -> None:
+        if not user.is_active:
+            raise PermissionDeniedError(
+                ACCOUNT_DISABLED_MESSAGE, code="ACCOUNT_DISABLED"
+            )

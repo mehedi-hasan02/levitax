@@ -44,7 +44,7 @@ async def request_validation_handler(
         status.HTTP_422_UNPROCESSABLE_CONTENT,
         "VALIDATION_ERROR",
         first["message"],
-        {"errors": errors},
+        errors,
     )
 
 

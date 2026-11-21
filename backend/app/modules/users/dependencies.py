@@ -38,7 +38,8 @@ CurrentUserDep = Annotated[User, Depends(get_current_user)]
 
 async def require_admin(user: CurrentUserDep) -> User:
     if user.role != Role.ADMIN:
-        raise PermissionDeniedError("Only admins can do this.")
+        raise PermissionDeniedError("Only admins can do this.", code="ADMIN_REQUIRED")
+
     return user
 
 
