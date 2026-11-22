@@ -1,0 +1,303 @@
+import logging
+import time
+import uuid
+from collections.abc import Awaitable, Callable
+from datetime import date
+from decimal import Decimal
+from typing import Any
+
+from pydantic import BaseModel, Field, ValidationError, field_validator
+
+from app.core.dates import today_in_dhaka
+from app.core.exceptions.errors import AppError
+from app.integrations.llm.base import ToolSpec
+from app.modules.deadlines.models import DeadlineStatus, TaxType
+from app.modules.deadlines.schemas import DeadlineFilters, DeadlineRead
+from app.modules.deadlines.services import DeadlineService
+from app.modules.payments.calculator import CENT, fiscal_year_for
+from app.modules.payments.schemas import SERVICE_CODE_PATTERN, upper_code
+from app.modules.payments.services import PaymentService
+from app.modules.rates.schemas import RateFilters, check_fiscal_year
+from app.modules.rates.services import RateService
+from app.modules.vendors.schemas import VendorFilters, VendorRead, blank_to_none
+from app.modules.vendors.services import VendorService
+
+logger = logging.getLogger("uvicorn.error")
+
+MAX_CANDIDATES = 5
+LIST_LIMIT = 50
+RATE_FIELDS = {
+    "service_code",
+    "service_name",
+    "amount_from",
+    "amount_to",
+    "tds_percent",
+    "vds_percent",
+    "tds_law_ref",
+    "vds_law_ref",
+}
+DEADLINE_FIELDS = {
+    "title",
+    "tax_type",
+    "due_date",
+    "period_label",
+    "days_left",
+    "law_reference",
+}
+
+CALCULATE_DEDUCTION = ToolSpec(
+    name="calculate_deduction",
+    description=(
+        "Calculate the TDS and VDS to deduct from one vendor payment using the "
+        "official rate table. Returns the fiscal year, rates, amounts, net payable "
+        "and law references. Use it for every tax amount."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "vendor": {
+                "type": "string",
+                "description": "Vendor name or part of it, TIN, or vendor id.",
+            },
+            "service_code": {
+                "type": "string",
+                "description": "Service code such as CONSULTANCY or SUPPLY. "
+                "Call search_rates first if you are not sure.",
+            },
+            "base_amount": {
+                "type": "number",
+                "description": "Payment amount before VAT, in BDT.",
+            },
+            "vat_amount": {
+                "type": "number",
+                "description": "VAT on the invoice in BDT. Leave out if not given.",
+            },
+            "payment_date": {
+                "type": "string",
+                "description": "Payment date as YYYY-MM-DD. Leave out for today.",
+            },
+        },
+        "required": ["vendor", "service_code", "base_amount"],
+    },
+)
+
+SEARCH_RATES = ToolSpec(
+    name="search_rates",
+    description=(
+        "Search the TDS and VDS rate table. Returns service codes, slabs, rates and "
+        "law references for one fiscal year. Use it to find the right service_code."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "keyword": {
+                "type": "string",
+                "description": "One word from the service, e.g. 'consultancy' or "
+                "'rent'. Leave out to list all services.",
+            },
+            "fiscal_year": {
+                "type": "string",
+                "description": "Like 2026-27. Leave out for the current one.",
+            },
+        },
+    },
+)
+
+UPCOMING_DEADLINES = ToolSpec(
+    name="upcoming_deadlines",
+    description=(
+        "List open compliance deadlines due in the next N days, plus every open "
+        "deadline that is already overdue."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "days": {
+                "type": "integer",
+                "description": "How many days ahead to look. Default 30.",
+            },
+            "tax_type": {
+                "type": "string",
+                "enum": [t.value for t in TaxType],
+            },
+        },
+    },
+)
+
+
+TOOL_SPECS = [CALCULATE_DEDUCTION, SEARCH_RATES, UPCOMING_DEADLINES]
+
+
+class CalculateDeductionArgs(BaseModel):
+    vendor: str = Field(min_length=2, max_length=100)
+    service_code: str = Field(pattern=SERVICE_CODE_PATTERN)
+    base_amount: Decimal = Field(gt=0, max_digits=14, decimal_places=2)
+    vat_amount: Decimal = Field(
+        default=Decimal(0), ge=0, max_digits=14, decimal_places=2
+    )
+    payment_date: date | None = None
+
+    _upper = field_validator("service_code", mode="before")(upper_code)
+
+    @field_validator("base_amount", "vat_amount")
+    @classmethod
+    def two_decimals(cls, value: Decimal) -> Decimal:
+        return value.quantize(CENT)
+
+
+class SearchRatesArgs(BaseModel):
+    keyword: str | None = Field(default=None, min_length=2, max_length=100)
+    fiscal_year: str | None = None
+
+    _blank = field_validator("keyword", "fiscal_year", mode="before")(blank_to_none)
+
+    @field_validator("fiscal_year")
+    @classmethod
+    def valid_fiscal_year(cls, value: str | None) -> str | None:
+        return check_fiscal_year(value) if value is not None else None
+
+
+class UpcomingDeadlinesArgs(BaseModel):
+    days: int = Field(default=30, ge=1, le=366)
+    tax_type: TaxType | None = None
+
+
+class ToolError(Exception):
+    def __init__(self, payload: dict[str, Any]) -> None:
+        super().__init__(payload["error"])
+        self.payload = payload
+
+
+def as_uuid(text: str) -> uuid.UUID | None:
+    try:
+        return uuid.UUID(text)
+    except ValueError:
+        return None
+
+
+def deadline_summary(deadline: DeadlineRead) -> dict[str, Any]:
+    return deadline.model_dump(mode="json", include=DEADLINE_FIELDS)
+
+
+Handler = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
+
+
+class AgentTools:
+    def __init__(
+        self,
+        vendors: VendorService,
+        rates: RateService,
+        payments: PaymentService,
+        deadlines: DeadlineService,
+    ) -> None:
+        self.vendors = vendors
+        self.rates = rates
+        self.payments = payments
+        self.deadlines = deadlines
+        self.specs = TOOL_SPECS
+        self.handlers: dict[str, Handler] = {
+            CALCULATE_DEDUCTION.name: self.calculate_deduction,
+            SEARCH_RATES.name: self.search_rates,
+            UPCOMING_DEADLINES.name: self.upcoming_deadlines,
+        }
+
+    async def run(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
+        handler = self.handlers.get(name)
+        if handler is None:
+            return {"error": f"Unknown tool: {name}"}
+
+        started = time.perf_counter()
+        try:
+            result = await handler(args)
+        except ValidationError as exc:
+            result = {
+                "error": "Invalid arguments.",
+                "details": [
+                    {"field": ".".join(map(str, e["loc"])), "message": e["msg"]}
+                    for e in exc.errors()
+                ],
+            }
+        except ToolError as exc:
+            result = exc.payload
+        except AppError as exc:
+            result = {"error": exc.message, "code": exc.code}
+
+        status = "failed" if "error" in result else "ok"
+        elapsed = (time.perf_counter() - started) * 1000
+        logger.info("Tool %s %s in %.0f ms", name, status, elapsed)
+        return result
+
+    async def _find_vendor(self, ref: str) -> VendorRead:
+        vendor_id = as_uuid(ref)
+        if vendor_id is not None:
+            return VendorRead.model_validate(await self.vendors.get(vendor_id))
+
+        page = await self.vendors.list(
+            VendorFilters(search=ref, is_active=None, size=MAX_CANDIDATES)
+        )
+        exact = [v for v in page.items if v.name.casefold() == ref.casefold()]
+        matches = exact or page.items
+        if len(matches) == 1:
+            return matches[0]
+        if not matches:
+            raise ToolError({"error": f"No vendor matches '{ref}'."})
+        raise ToolError(
+            {
+                "error": f"Several vendors match '{ref}'. Ask the user which one.",
+                "candidates": [v.name for v in matches],
+            }
+        )
+
+    async def calculate_deduction(self, raw: dict[str, Any]) -> dict[str, Any]:
+        args = CalculateDeductionArgs.model_validate(raw)
+        vendor = await self._find_vendor(args.vendor)
+        breakdown = await self.payments.quote(
+            vendor.id,
+            args.service_code,
+            args.base_amount,
+            args.vat_amount,
+            args.payment_date or today_in_dhaka(),
+        )
+        return breakdown.model_dump(mode="json", exclude={"vendor_id", "rate_id"})
+
+    async def _rates_for(
+        self, fiscal_year: str, keyword: str | None
+    ) -> list[dict[str, Any]]:
+        page = await self.rates.list(
+            RateFilters(search=keyword, fiscal_year=fiscal_year, size=LIST_LIMIT)
+        )
+        return [r.model_dump(mode="json", include=RATE_FIELDS) for r in page.items]
+
+    async def search_rates(self, raw: dict[str, Any]) -> dict[str, Any]:
+        args = SearchRatesArgs.model_validate(raw)
+        fiscal_year = args.fiscal_year or fiscal_year_for(today_in_dhaka())
+        result: dict[str, Any] = {"fiscal_year": fiscal_year}
+
+        rates = await self._rates_for(fiscal_year, args.keyword)
+        if args.keyword and not rates:
+            rates = await self._rates_for(fiscal_year, None)
+            result["note"] = (
+                f"No service matches '{args.keyword}'. These are all services for "
+                f"{fiscal_year}. Do not guess: if none clearly fits, ask the user."
+            )
+        result["rates"] = rates
+        return result
+
+    async def upcoming_deadlines(self, raw: dict[str, Any]) -> dict[str, Any]:
+        args = UpcomingDeadlinesArgs.model_validate(raw)
+        upcoming = await self.deadlines.list(
+            DeadlineFilters(
+                upcoming_days=args.days,
+                tax_type=args.tax_type,
+                status=DeadlineStatus.OPEN,
+                size=LIST_LIMIT,
+            )
+        )
+        overdue = await self.deadlines.list(
+            DeadlineFilters(overdue_only=True, tax_type=args.tax_type, size=LIST_LIMIT)
+        )
+        return {
+            "today": today_in_dhaka().isoformat(),
+            "upcoming": [deadline_summary(d) for d in upcoming.items],
+            "overdue": [deadline_summary(d) for d in overdue.items],
+        }

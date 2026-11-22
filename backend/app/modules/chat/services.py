@@ -1,7 +1,7 @@
 import uuid
-from typing import Any
 
 from app.agent.prompts import build_system_prompt
+from app.agent.tools import AgentTools
 from app.core.dates import today_in_dhaka, utc_now
 from app.core.exceptions.errors import NotFoundError
 from app.integrations.llm.base import ChatMessage, LLMProvider, ToolCall
@@ -51,9 +51,12 @@ def build_rows(
 
 
 class ChatService:
-    def __init__(self, repo: ChatRepository, llm: LLMProvider) -> None:
+    def __init__(
+        self, repo: ChatRepository, llm: LLMProvider, tools: AgentTools
+    ) -> None:
         self.repo = repo
         self.llm = llm
+        self.tools = tools
 
     async def _owned_session(self, session_id: uuid.UUID, user: User) -> ChatSession:
         chat = await self.repo.get_session(session_id)
@@ -65,9 +68,6 @@ class ChatService:
         rows = await self.repo.recent_text_messages(chat.id, HISTORY_LIMIT)
         return [ChatMessage(role=row.role.value, content=row.content) for row in rows]
 
-    async def run_tool(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
-        return {"error": f"Unknown tool: {name}"}
-
     async def reply(self, data: ChatRequest, user: User) -> ChatResponse:
         chat = None
         history = data.history
@@ -78,8 +78,8 @@ class ChatService:
         reply = await self.llm.chat_with_tools(
             system=build_system_prompt(today_in_dhaka()),
             messages=[*history, ChatMessage(role="user", content=data.message)],
-            tools=[],
-            run_tool=self.run_tool,
+            tools=self.tools.specs,
+            run_tool=self.tools.run,
         )
         answer = reply.text.strip() or NO_ANSWER
 

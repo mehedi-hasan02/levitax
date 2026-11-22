@@ -98,6 +98,7 @@ class DeadlineFilters(BaseModel):
     tax_type: TaxType | None = None
     status: DeadlineStatus | None = None
     fiscal_year: str | None = None
+    overdue_only: bool = False
     page: int = Field(default=1, ge=1)
     size: int = Field(default=20, ge=1, le=100)
 

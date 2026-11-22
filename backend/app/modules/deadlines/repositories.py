@@ -4,7 +4,7 @@ from datetime import date, timedelta
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.deadlines.models import ComplianceDeadline
+from app.modules.deadlines.models import ComplianceDeadline, DeadlineStatus
 from app.modules.deadlines.schemas import DeadlineFilters
 
 
@@ -55,6 +55,11 @@ class DeadlineRepository:
             stmt = stmt.where(ComplianceDeadline.status == f.status)
         if f.fiscal_year:
             stmt = stmt.where(ComplianceDeadline.fiscal_year == f.fiscal_year)
+        if f.overdue_only:
+            stmt = stmt.where(
+                ComplianceDeadline.status == DeadlineStatus.OPEN,
+                ComplianceDeadline.due_date < today,
+            )
         return stmt
 
     async def search(
