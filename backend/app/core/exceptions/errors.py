@@ -18,7 +18,7 @@ class NotFoundError(AppError):
     def __init__(self, resource: str, key: object) -> None:
         super().__init__(
             f"{resource} not found.",
-            code=f"{resource.upper()}_NOT_FOUND",
+            code=f"{resource.upper().replace(' ', '_')}_NOT_FOUND",
             details={"key": str(key)},
         )
 

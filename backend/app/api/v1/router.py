@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.health import router as health_router
+from app.modules.chat.controllers import router as chat_router
 from app.modules.dashboard.controllers import router as dashboard_router
 from app.modules.deadlines.controllers import router as deadlines_router
 from app.modules.payments.controllers import router as payments_router
@@ -20,3 +21,4 @@ api_router.include_router(payments_router)
 api_router.include_router(deadlines_router)
 api_router.include_router(dashboard_router)
 api_router.include_router(users_router)
+api_router.include_router(chat_router)

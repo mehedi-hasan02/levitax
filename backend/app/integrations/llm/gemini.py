@@ -74,7 +74,7 @@ class GeminiProvider:
     ) -> LLMReply:
         contents = to_contents(messages)
         config = types.GenerateContentConfig(
-            system_instruction=system, tools=to_gemini_tools(tools)
+            system_instruction=system, tools=to_gemini_tools(tools) if tools else None
         )
         tool_calls: list[ToolCall] = []
 
