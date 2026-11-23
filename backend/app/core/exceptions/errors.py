@@ -67,3 +67,12 @@ class LLMUnavailableError(UpstreamError):
         self, message: str = "The AI assistant is unavailable. Please try again."
     ) -> None:
         super().__init__(message)
+
+
+class EmbeddingsUnavailableError(UpstreamError):
+    code = "EMBEDDINGS_UNAVAILABLE"
+
+    def __init__(
+        self, message: str = "The knowledge search is unavailable. Please try again."
+    ) -> None:
+        super().__init__(message)

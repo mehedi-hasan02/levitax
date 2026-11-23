@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     GEMINI_MODEL: str = "gemini-3.5-flash-lite"
     LLM_TIMEOUT_SECONDS: int = Field(default=30, gt=0)
 
+    EMBEDDING_URL: str = "http://localhost:8080"
+    EMBEDDING_DIM: int = Field(default=384, gt=0)
+    EMBEDDING_TIMEOUT_SECONDS: int = Field(default=30, gt=0)
+
     @property
     def DATABASE_URL(self) -> URL:
         return URL.create(
