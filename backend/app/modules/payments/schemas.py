@@ -121,3 +121,28 @@ class DepositRequest(BaseModel):
     tds_challan_no: str | None = Field(default=None, max_length=50)
     vds_challan_no: str | None = Field(default=None, max_length=50)
     deposited_on: date = Field(default_factory=date.today)
+
+
+class PaymentTotals(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    payments: int
+    base_amount: Decimal
+    tds_amount: Decimal
+    vds_amount: Decimal
+    pending_payments: int
+    pending_tds: Decimal
+    pending_vds: Decimal
+    deposited_payments: int
+    deposited_tds: Decimal
+    deposited_vds: Decimal
+    certificates_due: int
+
+
+class ServiceTotals(PaymentTotals):
+    service_code: str
+    service_name: str
+
+
+class VendorTotals(PaymentTotals):
+    vendor_name: str

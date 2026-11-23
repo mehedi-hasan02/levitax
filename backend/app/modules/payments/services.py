@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 
@@ -18,7 +19,10 @@ from app.modules.payments.schemas import (
     PaymentPage,
     PaymentPreviewRequest,
     PaymentRead,
+    PaymentTotals,
     PaymentUpdate,
+    ServiceTotals,
+    VendorTotals,
 )
 from app.modules.rates.repositories import RateRepository
 from app.modules.users.models import User
@@ -126,6 +130,21 @@ class PaymentService:
             page=filters.page,
             size=filters.size,
         )
+
+    async def totals(self, filters: PaymentFilters) -> PaymentTotals:
+        return PaymentTotals.model_validate(await self.repo.totals(filters))
+
+    async def totals_by_service(
+        self, filters: PaymentFilters
+    ) -> Sequence[ServiceTotals]:
+        rows = await self.repo.totals_by_service(filters)
+        return [ServiceTotals.model_validate(row) for row in rows]
+
+    async def totals_by_vendor(
+        self, filters: PaymentFilters, limit: int
+    ) -> Sequence[VendorTotals]:
+        rows = await self.repo.totals_by_vendor(filters, limit)
+        return [VendorTotals.model_validate(row) for row in rows]
 
     async def create(self, data: PaymentCreate, user: User) -> Payment:
         await self._check_invoice_free(data.vendor_id, data.invoice_no)

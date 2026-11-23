@@ -1,14 +1,41 @@
 import uuid
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import ColumnElement, Row, Select, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.modules.payments.models import Payment
+from app.modules.payments.models import DepositStatus, Payment
 from app.modules.payments.schemas import PaymentFilters
+from app.modules.rates.models import DeductionRate
+from app.modules.vendors.models import Vendor
+
+PENDING = Payment.deposit_status == DepositStatus.PENDING
+DEPOSITED = Payment.deposit_status == DepositStatus.DEPOSITED
+CERTIFICATE_DUE = and_(DEPOSITED, Payment.certificate_issued.is_(False))
+
+
+def total(column: ColumnElement, *where: ColumnElement) -> ColumnElement:
+    amount = func.sum(column)
+    if where:
+        amount = amount.filter(*where)
+    return func.coalesce(amount, 0)
+
+
+TOTALS = (
+    func.count().label("payments"),
+    total(Payment.base_amount).label("base_amount"),
+    total(Payment.tds_amount).label("tds_amount"),
+    total(Payment.vds_amount).label("vds_amount"),
+    func.count().filter(PENDING).label("pending_payments"),
+    total(Payment.tds_amount, PENDING).label("pending_tds"),
+    total(Payment.vds_amount, PENDING).label("pending_vds"),
+    func.count().filter(DEPOSITED).label("deposited_payments"),
+    total(Payment.tds_amount, DEPOSITED).label("deposited_tds"),
+    total(Payment.vds_amount, DEPOSITED).label("deposited_vds"),
+    func.count().filter(CERTIFICATE_DUE).label("certificates_due"),
+)
 
 
 class PaymentRepository:
-
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
@@ -65,3 +92,30 @@ class PaymentRepository:
         )
         items = (await self.session.scalars(stmt)).all()
         return list(items), total or 0
+
+    async def totals(self, f: PaymentFilters) -> Row:
+        stmt = self._filtered(f).with_only_columns(*TOTALS)
+        return (await self.session.execute(stmt)).one()
+
+    async def totals_by_service(self, f: PaymentFilters) -> list[Row]:
+        stmt = (
+            self._filtered(f)
+            .join(Payment.rate)
+            .with_only_columns(
+                DeductionRate.service_code, DeductionRate.service_name, *TOTALS
+            )
+            .group_by(DeductionRate.service_code, DeductionRate.service_name)
+            .order_by(DeductionRate.service_code)
+        )
+        return list((await self.session.execute(stmt)).all())
+
+    async def totals_by_vendor(self, f: PaymentFilters, limit: int) -> list[Row]:
+        stmt = (
+            self._filtered(f)
+            .join(Payment.vendor)
+            .with_only_columns(Vendor.name.label("vendor_name"), *TOTALS)
+            .group_by(Vendor.id, Vendor.name)
+            .order_by(Vendor.name)
+            .limit(limit)
+        )
+        return list((await self.session.execute(stmt)).all())

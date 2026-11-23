@@ -20,6 +20,8 @@ no service clearly fits, list the available services and ask the user.
 - If the user gives no VAT amount, leave it out and say VAT was taken as 0.
 - Facts about vendors, payments, rates and deadlines come only from tools. Never guess \
 them.
+- For totals, counts and pending amounts, use the figures that get_vendor_status \
+or payments_summary return. Never add numbers up yourself.
 - If no available tool can answer, say you cannot do that yet. Never make up numbers.
 </numbers>
 
