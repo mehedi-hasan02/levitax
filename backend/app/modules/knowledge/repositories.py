@@ -32,3 +32,16 @@ class KnowledgeRepository:
     async def list_documents(self) -> list[KnowledgeDocument]:
         stmt = select(KnowledgeDocument).order_by(KnowledgeDocument.source)
         return list((await self.session.scalars(stmt)).all())
+
+    async def search(
+        self, query_vector: list[float], top_k: int
+    ) -> list[tuple[KnowledgeChunk, KnowledgeDocument, float]]:
+        distance = KnowledgeChunk.embedding.cosine_distance(query_vector)
+        stmt = (
+            select(KnowledgeChunk, KnowledgeDocument, distance.label("distance"))
+            .join(KnowledgeDocument, KnowledgeDocument.id == KnowledgeChunk.document_id)
+            .order_by(distance)
+            .limit(top_k)
+        )
+        rows = (await self.session.execute(stmt)).all()
+        return [(chunk, document, 1 - dist) for chunk, document, dist in rows]

@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     EMBEDDING_DIM: int = Field(default=384, gt=0)
     EMBEDDING_TIMEOUT_SECONDS: int = Field(default=30, gt=0)
 
+    RAG_TOP_K: int = Field(default=5, ge=1, le=20)
+    RAG_MIN_SIMILARITY: float = Field(default=0.60, ge=0, le=1)
+
     @property
     def DATABASE_URL(self) -> URL:
         return URL.create(

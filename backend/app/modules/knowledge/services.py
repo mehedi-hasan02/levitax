@@ -2,6 +2,7 @@ import hashlib
 from dataclasses import dataclass
 from enum import StrEnum
 
+from app.core.config import get_setting
 from app.integrations.embeddings.base import Embedder
 from app.modules.knowledge.chunking import (
     document_title,
@@ -10,6 +11,12 @@ from app.modules.knowledge.chunking import (
 )
 from app.modules.knowledge.models import KnowledgeChunk, KnowledgeDocument
 from app.modules.knowledge.repositories import KnowledgeRepository
+from app.modules.knowledge.schemas import (
+    KnowledgeDocumentRead,
+    KnowledgeHit,
+    KnowledgeSearchRequest,
+    KnowledgeSearchResponse,
+)
 
 
 class IngestStatus(StrEnum):
@@ -75,3 +82,33 @@ class KnowledgeService:
                 await self.repo.delete(document)
                 removed.append(document.source)
         return removed
+
+    async def list_documents(self) -> list[KnowledgeDocumentRead]:
+        documents = await self.repo.list_documents()
+        return [KnowledgeDocumentRead.model_validate(d) for d in documents]
+
+    async def search(self, request: KnowledgeSearchRequest) -> KnowledgeSearchResponse:
+        settings = get_setting()
+        top_k = request.top_k or settings.RAG_TOP_K
+        min_similarity = (
+            settings.RAG_MIN_SIMILARITY
+            if request.min_similarity is None
+            else request.min_similarity
+        )
+
+        query_vector = await self.embedder.embed_query(request.query)
+        rows = await self.repo.search(query_vector, top_k)
+        hits = [
+            KnowledgeHit(
+                source=document.source,
+                title=document.title,
+                section=chunk.section,
+                content=chunk.content,
+                similarity=round(similarity, 3),
+            )
+            for chunk, document, similarity in rows
+            if similarity >= min_similarity
+        ]
+        return KnowledgeSearchResponse(
+            query=request.query, min_similarity=min_similarity, results=hits
+        )
