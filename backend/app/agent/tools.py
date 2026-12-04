@@ -20,6 +20,8 @@ from app.integrations.llm.base import ToolSpec
 from app.modules.deadlines.models import DeadlineStatus, TaxType
 from app.modules.deadlines.schemas import DeadlineFilters, DeadlineRead
 from app.modules.deadlines.services import DeadlineService
+from app.modules.knowledge.schemas import KnowledgeSearchRequest
+from app.modules.knowledge.services import KnowledgeService
 from app.modules.payments.calculator import CENT, fiscal_year_for
 from app.modules.payments.schemas import (
     SERVICE_CODE_PATTERN,
@@ -183,6 +185,26 @@ PAYMENTS_SUMMARY = ToolSpec(
     },
 )
 
+SEARCH_KNOWLEDGE = ToolSpec(
+    name="search_knowledge",
+    description=(
+        "Search the Levitax knowledge base: summaries of the Income Tax Act 2023 "
+        "withholding rules, the VAT and SD Act 2012 VDS rules, the Finance Act "
+        "changes, how-to guides (Mushak-6.6, deposit by challan) and the Levitax FAQ. "
+        "Returns matching passages with source and section, or NO_MATCH."
+    ),
+    parameters={
+        "type": "object",
+        "properties": {
+            "query": {
+                "type": "string",
+                "description": "The question as a short English search query.",
+            },
+        },
+        "required": ["query"],
+    },
+)
+
 
 TOOL_SPECS = [
     CALCULATE_DEDUCTION,
@@ -190,6 +212,7 @@ TOOL_SPECS = [
     UPCOMING_DEADLINES,
     GET_VENDOR_STATUS,
     PAYMENTS_SUMMARY,
+    SEARCH_KNOWLEDGE,
 ]
 
 
@@ -258,6 +281,10 @@ class PaymentsSummaryArgs(BaseModel):
         return start, end - timedelta(days=1)
 
 
+class SearchKnowledgeArgs(BaseModel):
+    query: str = Field(min_length=3, max_length=500)
+
+
 class ToolError(Exception):
     def __init__(self, payload: dict[str, Any]) -> None:
         super().__init__(payload["error"])
@@ -285,11 +312,13 @@ class AgentTools:
         rates: RateService,
         payments: PaymentService,
         deadlines: DeadlineService,
+        knowledge: KnowledgeService,
     ) -> None:
         self.vendors = vendors
         self.rates = rates
         self.payments = payments
         self.deadlines = deadlines
+        self.knowledge = knowledge
         self.specs = TOOL_SPECS
         self.handlers: dict[str, Handler] = {
             CALCULATE_DEDUCTION.name: self.calculate_deduction,
@@ -297,6 +326,7 @@ class AgentTools:
             UPCOMING_DEADLINES.name: self.upcoming_deadlines,
             GET_VENDOR_STATUS.name: self.get_vendor_status,
             PAYMENTS_SUMMARY.name: self.payments_summary,
+            SEARCH_KNOWLEDGE.name: self.search_knowledge,
         }
 
     async def run(self, name: str, args: dict[str, Any]) -> dict[str, Any]:
@@ -436,3 +466,10 @@ class AgentTools:
             "by_service": [s.model_dump(mode="json") for s in by_service],
             "by_vendor": [v.model_dump(mode="json") for v in by_vendor],
         }
+
+    async def search_knowledge(self, raw: dict[str, Any]) -> dict[str, Any]:
+        args = SearchKnowledgeArgs.model_validate(raw)
+        found = await self.knowledge.search(KnowledgeSearchRequest(query=args.query))
+        if not found.results:
+            return {"result": "NO_MATCH", "query": args.query}
+        return {"chunks": [hit.model_dump() for hit in found.results]}

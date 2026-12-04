@@ -11,6 +11,7 @@ from app.modules.chat.schemas import (
     ChatRequest,
     ChatResponse,
     ChatSessionRead,
+    SourceRef,
     StoredMessageRead,
     ToolCallInfo,
 )
@@ -28,6 +29,18 @@ def make_title(message: str) -> str:
 
 def tool_status(call: ToolCall) -> str:
     return "error" if "error" in call.result else "ok"
+
+
+def collect_sources(calls: list[ToolCall]) -> list[SourceRef]:
+    sources: list[SourceRef] = []
+    for call in calls:
+        if call.name != "search_knowledge":
+            continue
+        for chunk in call.result.get("chunks", []):
+            ref = SourceRef(source=chunk["source"], section=chunk.get("section"))
+            if ref not in sources:
+                sources.append(ref)
+    return sources
 
 
 def build_rows(
@@ -101,7 +114,7 @@ class ChatService:
                 ToolCallInfo(name=call.name, status=tool_status(call))
                 for call in reply.tool_calls
             ],
-            sources=[],
+            sources=collect_sources(reply.tool_calls),
         )
 
     async def list_sessions(self, user: User) -> list[ChatSessionRead]:
