@@ -56,7 +56,16 @@ async def run_tool(name: str, args: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
-@mcp.tool()
+@mcp.tool(
+    description=(
+        "Calculate the TDS and VDS to deduct from one vendor payment using the "
+        "official rate table. Returns the fiscal year, rates, amounts, net payable "
+        "and law references. vendor is a name, part of a name, TIN or id. "
+        "service_code is a code such as CONSULTANCY (read levitax://rates/current "
+        "for the list). Amounts are in BDT. payment_date is YYYY-MM-DD; leave it "
+        "out for today."
+    )
+)
 async def calculate_deduction(
     vendor: str,
     service_code: str,
@@ -76,25 +85,44 @@ async def calculate_deduction(
     )
 
 
-@mcp.tool()
+@mcp.tool(
+    description=(
+        "Show one vendor's compliance status: TIN and BIN on file, whether the "
+        "vendor is active, payment and tax totals for the current fiscal year, "
+        "pending deposits and certificates still to issue. vendor is a name, part "
+        "of a name, TIN, BIN or id."
+    )
+)
 async def get_vendor_status(vendor: str) -> dict[str, Any]:
     return await run_tool("get_vendor_status", {"vendor": vendor})
 
 
-@mcp.tool()
+@mcp.tool(
+    description=(
+        "List open compliance deadlines due in the next N days (default 30), plus "
+        "every open deadline that is already overdue. tax_type is TDS or VDS; "
+        "leave it out for both."
+    )
+)
 async def upcoming_deadlines(
     days: int = 30, tax_type: str | None = None
 ) -> dict[str, Any]:
     return await run_tool("upcoming_deadlines", {"days": days, "tax_type": tax_type})
 
 
-@mcp.tool()
+@mcp.tool(
+    description=(
+        "Totals of payments, TDS and VDS for a month or a date range, split into "
+        "pending and deposited, grouped by service and by vendor. month is YYYY-MM; "
+        "or give date_from and date_to as YYYY-MM-DD. Leave all out for the "
+        "current month."
+    )
+)
 async def payments_summary(
     month: str | None = None,
     date_from: str | None = None,
     date_to: str | None = None,
 ) -> dict[str, Any]:
-
     return await run_tool(
         "payments_summary",
         {"month": month, "date_from": date_from, "date_to": date_to},
@@ -113,7 +141,12 @@ async def current_rates() -> str:
     return json.dumps(result, indent=2)
 
 
-@mcp.prompt()
+@mcp.prompt(
+    description=(
+        "Review TDS and VDS compliance for one month (YYYY-MM) and write a short "
+        "report."
+    )
+)
 def monthly_compliance_review(month: str) -> str:
     if not re.fullmatch(MONTH_PATTERN, month):
         raise MCPError(code=INVALID_PARAMS, message="month must look like 2026-11.")
