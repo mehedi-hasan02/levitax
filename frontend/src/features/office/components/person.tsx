@@ -1,5 +1,5 @@
 import { RoundedBox } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, type ThreeEvent } from "@react-three/fiber";
 import { useRef, type RefObject } from "react";
 import type { Group } from "three";
 
@@ -67,9 +67,10 @@ type PersonProps = {
   agents: RefObject<AgentMap>;
   shirt: string;
   look: Look;
+  onSelect: (id: DeskId) => void;
 };
 
-export function Person({ id, agents, shirt, look }: PersonProps) {
+export function Person({ id, agents, shirt, look, onSelect }: PersonProps) {
   const root = useRef<Group>(null);
   const body = useRef<Group>(null);
   const head = useRef<Group>(null);
@@ -140,8 +141,14 @@ export function Person({ id, agents, shirt, look }: PersonProps) {
     h.rotation.x = agent.talking ? Math.sin(t * 4) * 0.08 : 0;
   });
 
+  function handleClick(event: ThreeEvent<MouseEvent>) {
+    event.stopPropagation();
+    if (event.delta > 6) return;
+    onSelect(id);
+  }
+
   return (
-    <group ref={root}>
+    <group ref={root} onClick={handleClick}>
       <group ref={body}>
         <Leg
           side={1}

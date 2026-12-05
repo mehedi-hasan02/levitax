@@ -29,6 +29,7 @@ type Step =
   | { type: "walk"; who: DeskId; to: Place; face: Vec2 }
   | { type: "say"; who: DeskId; text: string; seconds: number }
   | { type: "wait"; seconds: number }
+  | { type: "hold"; desk: DeskId }
   | { type: "sit"; who: DeskId };
 
 type Run = {
@@ -40,6 +41,7 @@ type Run = {
 };
 
 type Director = {
+  selected: DeskId | null;
   runs: Run[];
   cooldown: number;
   nextErrand: number;
@@ -176,21 +178,42 @@ function walk(agent: Agent, delta: number): boolean {
 }
 
 function stepActors(step: Step): DeskId[] {
-  return step.type === "wait" ? [] : [step.who];
+  return step.type === "wait" || step.type === "hold" ? [] : [step.who];
+}
+
+function homeSteps(who: DeskId): Step[] {
+  return [
+    { type: "walk", who, to: seatPlace(who), face: [0, 0] },
+    { type: "sit", who },
+  ];
+}
+
+function newRun(steps: Step[], actors: DeskId[]): Run {
+  return { steps, index: 0, started: false, timer: 0, actors };
 }
 
 type StaffProps = {
   script: OfficeScript;
   animate: boolean;
+  selected: DeskId | null;
   bubbles: BubbleElements;
   onSay: SayHandler;
+  onSelect: (id: DeskId) => void;
 };
 
 const anchor = new Vector3();
 
-export function Staff({ script, animate, bubbles, onSay }: StaffProps) {
+export function Staff({
+  script,
+  animate,
+  selected,
+  bubbles,
+  onSay,
+  onSelect,
+}: StaffProps) {
   const agents = useRef(createAgents(animate));
   const director = useRef<Director>({
+    selected: null,
     runs: [],
     cooldown: 4,
     nextErrand: 0,
@@ -241,6 +264,8 @@ export function Staff({ script, animate, bubbles, onSay }: StaffProps) {
       }
     } else if (step.type === "wait") {
       done = run.timer >= step.seconds;
+    } else if (step.type === "hold") {
+      done = director.current.selected !== step.desk;
     } else {
       done = true;
     }
@@ -252,9 +277,67 @@ export function Staff({ script, animate, bubbles, onSay }: StaffProps) {
     return run.index >= run.steps.length;
   }
 
+  function cancelRuns(state: Director, map: AgentMap, ids: DeskId[]) {
+    const cancelled = state.runs.filter((run) =>
+      run.actors.some((actor) => ids.includes(actor)),
+    );
+    state.runs = state.runs.filter((run) => !cancelled.includes(run));
+    for (const run of cancelled) {
+      for (const actor of run.actors) {
+        const agent = map.get(actor)!;
+        agent.talking = false;
+        onSay(actor, null);
+        if (agent.mode === "walking") {
+          agent.mode = "standing";
+          agent.path = [];
+        }
+        if (actor !== "manager" && agent.mode !== "sitting") {
+          state.runs.push(newRun(homeSteps(actor), [actor]));
+        }
+      }
+    }
+  }
+
+  function visit(state: Director, map: AgentMap, desk: DeskId | null) {
+    const target = desk === "manager" ? null : desk;
+    cancelRuns(state, map, target ? ["manager", target] : ["manager"]);
+    const manager = map.get("manager")!;
+
+    if (!target) {
+      if (manager.mode !== "sitting") {
+        state.runs.push(newRun(homeSteps("manager"), ["manager"]));
+      }
+      return;
+    }
+
+    const greeting = script.deskGreetings[target] ?? `Hi ${script.firstName}!`;
+    state.runs.push(
+      newRun(
+        [
+          {
+            type: "walk",
+            who: "manager",
+            to: visitPlace(target),
+            face: seatOf(target),
+          },
+          {
+            type: "say",
+            who: target,
+            text: greeting,
+            seconds: talkLength(greeting),
+          },
+          { type: "hold", desk: target },
+          ...homeSteps("manager"),
+        ],
+        ["manager", target],
+      ),
+    );
+  }
+
   function schedule(state: Director, delta: number) {
     if (!state.arrived) {
       state.arrived = true;
+      if (state.runs.some((run) => run.actors.includes("manager"))) return;
       state.runs.push({
         steps: arrivalSteps(script),
         index: 0,
@@ -290,6 +373,10 @@ export function Staff({ script, animate, bubbles, onSay }: StaffProps) {
     const state = director.current;
 
     if (animate) {
+      if (selected !== state.selected) {
+        state.selected = selected;
+        visit(state, map, selected);
+      }
       schedule(state, delta);
       state.runs = state.runs.filter((run) => !updateRun(run, map, delta));
     }
@@ -320,6 +407,7 @@ export function Staff({ script, animate, bubbles, onSay }: StaffProps) {
           agents={agents}
           shirt={desk.color}
           look={LOOKS[desk.id]}
+          onSelect={onSelect}
         />
       ))}
     </>

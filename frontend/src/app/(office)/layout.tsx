@@ -23,7 +23,7 @@ async function Office() {
   );
 }
 
-export default function HomePage() {
+export default function OfficeLayout({ children }: LayoutProps<"/">) {
   return (
     <main className="relative h-dvh overflow-hidden bg-linear-to-b from-amber-50 via-orange-50 to-sky-100">
       <Suspense
@@ -50,8 +50,10 @@ export default function HomePage() {
       </div>
 
       <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-white/80 px-4 py-1.5 text-xs whitespace-nowrap text-slate-600 shadow-sm">
-        Drag to look around · Zoom in · Hover a desk
+        Click a desk to talk to the team · Drag to look around
       </p>
+
+      {children}
     </main>
   );
 }

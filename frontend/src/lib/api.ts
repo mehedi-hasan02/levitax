@@ -2,15 +2,24 @@ import "server-only";
 
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
+export type FieldIssue = { field: string; message: string };
+
 export class ApiError extends Error {
   status: number;
   code: string;
+  fields: FieldIssue[];
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    fields: FieldIssue[] = [],
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.fields = fields;
   }
 }
 
@@ -21,7 +30,9 @@ type ApiOptions = {
   form?: Record<string, string>;
 };
 
-type ErrorBody = { error?: { code?: string; message?: string } };
+type ErrorBody = {
+  error?: { code?: string; message?: string; details?: unknown };
+};
 
 export async function apiFetch<T>(
   path: string,
@@ -62,6 +73,7 @@ export async function apiFetch<T>(
       response.status,
       error?.code ?? "HTTP_ERROR",
       error?.message ?? `Request failed with status ${response.status}.`,
+      Array.isArray(error?.details) ? (error.details as FieldIssue[]) : [],
     );
   }
   return data as T;

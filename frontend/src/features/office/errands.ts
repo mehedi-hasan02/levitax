@@ -8,6 +8,8 @@ export type Errand =
   | { kind: "break"; actor: DeskId; say: string };
 
 export type OfficeScript = {
+  firstName: string;
+  deskGreetings: Partial<Record<DeskId, string>>;
   greeting: string;
   managerReply: string;
   errands: Errand[];
@@ -112,7 +114,25 @@ export function buildOfficeScript(
 
   errands.push({ kind: "break", actor: "vendors", say: "Water break 💧" });
 
+  const tinGap = vendors.missing_tin;
+  const deskGreetings: OfficeScript["deskGreetings"] = {
+    assistant: `Hi ${firstName}! Ask me anything.`,
+    rates: "Need a rate checked?",
+    deadlines:
+      deadlines.overdue > 0
+        ? `${firstName}, ${plural(deadlines.overdue, "deadline")} overdue!`
+        : "All deadlines are on track.",
+    vendors:
+      tinGap > 0
+        ? `Hi ${firstName}! ${plural(tinGap, "vendor")} still ${tinGap === 1 ? "needs" : "need"} a TIN.`
+        : `Hi ${firstName}! Vendors are in good shape.`,
+    payments: `${plural(pending_deposits.count, "deposit")} to make.`,
+    library: "Looking for a law section?",
+  };
+
   return {
+    firstName,
+    deskGreetings,
     greeting: `Good morning, ${firstName}!`,
     managerReply: "Morning! Let's get to work.",
     errands,

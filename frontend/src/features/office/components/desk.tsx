@@ -72,15 +72,29 @@ function Monitor({ color }: { color: string }) {
 type DeskProps = {
   desk: StaffDesk;
   hovered: boolean;
+  selected: boolean;
   onHover: Dispatch<SetStateAction<DeskId | null>>;
+  onSelect: (id: DeskId) => void;
 };
 
-export function Desk({ desk, hovered, onHover }: DeskProps) {
+export function Desk({
+  desk,
+  hovered,
+  selected,
+  onHover,
+  onSelect,
+}: DeskProps) {
   useCursor(hovered);
 
   function handleOver(event: ThreeEvent<PointerEvent>) {
     event.stopPropagation();
     onHover(desk.id);
+  }
+
+  function handleClick(event: ThreeEvent<MouseEvent>) {
+    event.stopPropagation();
+    if (event.delta > 6) return;
+    onSelect(desk.id);
   }
 
   function handleOut() {
@@ -93,13 +107,14 @@ export function Desk({ desk, hovered, onHover }: DeskProps) {
       rotation={[0, desk.rotation, 0]}
       onPointerOver={handleOver}
       onPointerOut={handleOut}
+      onClick={handleClick}
     >
       <mesh rotation-x={-Math.PI / 2} position={[0, 0.012, 0.35]} receiveShadow>
         <circleGeometry args={[1.45, 6]} />
         <meshStandardMaterial
           color={desk.color}
           transparent
-          opacity={hovered ? 0.5 : 0.18}
+          opacity={selected ? 0.7 : hovered ? 0.5 : 0.18}
         />
       </mesh>
 

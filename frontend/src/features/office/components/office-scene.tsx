@@ -1,11 +1,12 @@
 import { OrbitControls, OrthographicCamera } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 
 import type { DeskNotes } from "../desk-notes";
 import type { OfficeScript } from "../errands";
-import { STAFF_DESKS, type DeskId } from "../office-plan";
+import { DESKS_BY_ID, STAFF_DESKS, type DeskId } from "../office-plan";
 import { Desk } from "./desk";
 import { DeskLabels, LabelTracker } from "./desk-labels";
 import { OfficeProps } from "./props";
@@ -40,8 +41,17 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
   const [animate] = useState(
     () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
+  const router = useRouter();
+  const pathname = usePathname();
+  const pathDesk = pathname.startsWith("/desk/") ? pathname.split("/")[2] : "";
+  const selected = pathDesk in DESKS_BY_ID ? (pathDesk as DeskId) : null;
   const labels = useRef(new Map<DeskId, HTMLDivElement>());
   const bubbles = useRef(new Map<DeskId, HTMLDivElement>());
+
+  const handleSelect = useCallback(
+    (id: DeskId) => router.push(`/desk/${id}`, { scroll: false }),
+    [router],
+  );
 
   const handleSay = useCallback<SayHandler>((who, text) => {
     setMessages((current) => {
@@ -53,7 +63,9 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
   }, []);
 
   return (
-    <div className="relative h-full w-full">
+    <div
+      className={`relative h-full w-full ${selected ? "sm:w-[calc(100%-460px)]" : ""}`}
+    >
       <Canvas shadows dpr={[1, 2]}>
         <OfficeCamera />
         <hemisphereLight args={["#fff7e8", "#d9c7a8", 1.1]} />
@@ -76,15 +88,19 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
             key={desk.id}
             desk={desk}
             hovered={hovered === desk.id}
+            selected={selected === desk.id}
             onHover={setHovered}
+            onSelect={handleSelect}
           />
         ))}
         <LabelTracker labels={labels} />
         <Staff
           script={script}
           animate={animate}
+          selected={selected}
           bubbles={bubbles}
           onSay={handleSay}
+          onSelect={handleSelect}
         />
 
         <OrbitControls
