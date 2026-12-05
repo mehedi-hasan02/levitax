@@ -1,0 +1,60 @@
+services:
+  - type: web
+    name: levitax-embedder
+    runtime: image
+    plan: free
+    image:
+      url: ghcr.io/huggingface/text-embeddings-inference:cpu-1.9.4
+    healthCheckPath: /health
+    envVars:
+      - key: MODEL_ID
+        value: BAAI/bge-small-en-v1.5
+
+  - type: web
+    name: levitax-api
+    runtime: docker
+    plan: free
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DB_HOST
+        fromDatabase:
+          name: levitax-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: levitax-db
+          property: port
+      - key: DB_USER
+        fromDatabase:
+          name: levitax-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: levitax-db
+          property: password
+      - key: DB_NAME
+        fromDatabase:
+          name: levitax-db
+          property: database
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: MCP_API_KEY
+        generateValue: true
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EMBEDDING_URL
+        sync: false
+      - key: EMBEDDING_TIMEOUT_SECONDS
+        value: "300"
+      - key: SEED_DEMO_DATA
+        value: "true"
+
+databases:
+  - name: levitax-db
+    plan: free
+    databaseName: levitax
+    user: levitax
