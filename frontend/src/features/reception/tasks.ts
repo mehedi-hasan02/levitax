@@ -62,14 +62,59 @@ export const TASKS: Record<TaskId, Task> = {
   },
 };
 
-export const TOOL_DESKS: Record<string, DeskId> = {
-  calculate_deduction: "rates",
-  search_rates: "rates",
-  upcoming_deadlines: "deadlines",
-  get_vendor_status: "vendors",
-  payments_summary: "payments",
-  search_knowledge: "library",
+export const TOOL_VISITS: Record<
+  string,
+  { desk: DeskId; ask: string; reply: string }
+> = {
+  calculate_deduction: {
+    desk: "rates",
+    ask: "Please calculate this deduction.",
+    reply: "Done, here's the breakdown.",
+  },
+  search_rates: {
+    desk: "rates",
+    ask: "Which rate applies here?",
+    reply: "Here's the rate.",
+  },
+  upcoming_deadlines: {
+    desk: "deadlines",
+    ask: "What's coming up?",
+    reply: "Here are the due dates.",
+  },
+  get_vendor_status: {
+    desk: "vendors",
+    ask: "How is this vendor's file?",
+    reply: "Here's their status.",
+  },
+  payments_summary: {
+    desk: "payments",
+    ask: "Can I get the payment totals?",
+    reply: "Here are the numbers.",
+  },
+  search_knowledge: {
+    desk: "library",
+    ask: "What does the law say?",
+    reply: "Found the section!",
+  },
 };
+
+export function visitsForTools(
+  tools: { name: string; status: "ok" | "error" }[],
+) {
+  const seen = new Set<DeskId>();
+  const visits: { desk: DeskId; ask: string; reply: string }[] = [];
+  for (const tool of tools) {
+    const visit = TOOL_VISITS[tool.name];
+    if (!visit || seen.has(visit.desk)) continue;
+    seen.add(visit.desk);
+    visits.push(
+      tool.status === "ok"
+        ? visit
+        : { ...visit, reply: "Hmm, I couldn't find that." },
+    );
+  }
+  return visits;
+}
 
 export function isTaskId(value: string): value is TaskId {
   return (TASK_IDS as readonly string[]).includes(value);

@@ -5,6 +5,8 @@ import { Vector3 } from "three";
 import { LOOKS, yawTowards, type Agent, type AgentMap } from "../agents";
 import type { Errand, OfficeScript } from "../errands";
 import { TASKS, type OfficeFocus } from "@/features/reception/tasks";
+
+import type { Visit } from "../office-events";
 import {
   DOOR,
   WATER_COOLER,
@@ -198,6 +200,7 @@ type StaffProps = {
   script: OfficeScript;
   animate: boolean;
   focus: OfficeFocus;
+  visitQueue: RefObject<Visit[][]>;
   bubbles: BubbleElements;
   onSay: SayHandler;
   onSelect: (id: DeskId) => void;
@@ -209,6 +212,7 @@ export function Staff({
   script,
   animate,
   focus,
+  visitQueue,
   bubbles,
   onSay,
   onSelect,
@@ -306,11 +310,7 @@ export function Staff({
     }
   }
 
-  function delegate(
-    state: Director,
-    map: AgentMap,
-    visits: { desk: DeskId; ask: string; reply: string }[],
-  ) {
+  function delegate(state: Director, map: AgentMap, visits: Visit[]) {
     const desks = visits.map((visit) => visit.desk);
     cancelRuns(state, map, ["assistant", ...desks], ["assistant"]);
     const steps: Step[] = visits.flatMap(({ desk, ask, reply }): Step[] => [
@@ -417,6 +417,9 @@ export function Staff({
     if (animate) {
       const key = focus ? `reception:${focus.task ?? ""}` : "";
       if (key !== state.focusKey) changeFocus(state, map, focus);
+      for (const visits of visitQueue.current.splice(0)) {
+        delegate(state, map, visits);
+      }
       schedule(state, delta);
       state.runs = state.runs.filter((run) => !updateRun(run, map, delta));
     }

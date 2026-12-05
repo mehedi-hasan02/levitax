@@ -2,12 +2,13 @@ import { OrbitControls, OrthographicCamera } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { DeskNotes } from "../desk-notes";
 import type { OfficeScript } from "../errands";
 import { focusFromPath, TASKS } from "@/features/reception/tasks";
 
+import { useOfficeEvents, type Visit } from "../office-events";
 import { STAFF_DESKS, type DeskId } from "../office-plan";
 import { Desk } from "./desk";
 import { DeskLabels, LabelTracker } from "./desk-labels";
@@ -49,6 +50,16 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
   const helperDesk = focus?.task ? TASKS[focus.task].desk : null;
   const labels = useRef(new Map<DeskId, HTMLDivElement>());
   const bubbles = useRef(new Map<DeskId, HTMLDivElement>());
+  const visitQueue = useRef<Visit[][]>([]);
+  const { listen } = useOfficeEvents();
+
+  useEffect(
+    () =>
+      listen((visits) => {
+        visitQueue.current.push(visits);
+      }),
+    [listen],
+  );
 
   const handleSay = useCallback<SayHandler>((who, text) => {
     setMessages((current) => {
@@ -109,6 +120,7 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
           script={script}
           animate={animate}
           focus={focus}
+          visitQueue={visitQueue}
           bubbles={bubbles}
           onSay={handleSay}
           onSelect={handleSelect}

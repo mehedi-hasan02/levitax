@@ -7,6 +7,7 @@ import { DESKS_BY_ID } from "@/features/office/office-plan";
 import { getCurrentUser } from "@/lib/auth";
 
 import { TASK_IDS, TASKS } from "../tasks";
+import { ReceptionChat } from "./reception-chat";
 
 export async function ReceptionHub() {
   const [user, summary] = await Promise.all([
@@ -51,6 +52,8 @@ export async function ReceptionHub() {
           );
         })}
       </div>
+
+      <ReceptionChat />
     </>
   );
 }
