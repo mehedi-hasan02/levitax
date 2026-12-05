@@ -41,6 +41,7 @@ def do_run_migrations(connection: Connection) -> None:
     # alembic_version lands there too, because levitax is first on the path.
     # Don't also set version_table_schema: autogenerate would then fail to
     # recognise alembic_version and generate a drop_table for it.
+    connection.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{settings.DB_SCHEMA}"'))
     connection.execute(text(f'SET search_path TO "{settings.DB_SCHEMA}", public'))
     connection.commit()
     context.configure(
