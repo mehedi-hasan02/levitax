@@ -150,67 +150,6 @@ Every error has the same shape, with no stack traces or SQL:
 }
 ```
 
-### Example requests
-
-These use the live API. For local use, set `BASE=http://localhost:8000`.
-
-```bash
-BASE=https://levitax-api.onrender.com
-```
-
-**Login**
-
-```bash
-TOKEN=$(curl -s -X POST $BASE/api/v1/auth/login \
-  --data-urlencode "username=admin@levitax.com" \
-  --data-urlencode "password=Demo@12345" \
-  | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
-
-curl -s $BASE/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
-```
-
-**Vendors (CRUD)**
-
-```bash
-# List (search by name, TIN, BIN or contact person)
-curl -s "$BASE/api/v1/vendors?search=Karnaphuli" -H "Authorization: Bearer $TOKEN"
-
-# Create (admin)
-curl -s -X POST $BASE/api/v1/vendors -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"name": "Buriganga Logistics Ltd", "vendor_type": "company", "tin": "123456789012", "bin": "1234567890123"}'
-
-# Update (admin)
-curl -s -X PATCH $BASE/api/v1/vendors/<vendor_id> -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" -d '{"phone": "01711000000"}'
-
-# Delete (admin)
-curl -s -X DELETE $BASE/api/v1/vendors/<vendor_id> -H "Authorization: Bearer $TOKEN"
-```
-
-**Preview a deduction.** Nothing is saved:
-
-```bash
-curl -s -X POST $BASE/api/v1/payments/preview -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"vendor_id": "<vendor_id>", "service_code": "CONSULTANCY", "base_amount": 100000, "vat_amount": 15000}'
-```
-
-Response (shortened):
-
-```json
-{
-  "vendor_name": "Karnaphuli Consulting Ltd",
-  "fiscal_year": "2026-27",
-  "tds_percent": "10.00",
-  "vds_percent": "15.00",
-  "tds_amount": "10000.00",
-  "vds_amount": "15000.00",
-  "net_payable": "90000.00",
-  "tds_law_ref": "Income Tax Act 2023, withholding on professional services (sample)"
-}
-```
-
 **Chat with the assistant**
 
 ```bash
