@@ -28,6 +28,12 @@ services:
       - "8080:80"
     volumes:
       - levitax-hf-cache:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:80/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 30s
 
   backend:
     build:
@@ -51,7 +57,7 @@ services:
       db:
         condition: service_healthy
       embedder:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
 
 volumes:
