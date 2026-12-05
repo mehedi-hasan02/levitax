@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     RAG_TOP_K: int = Field(default=5, ge=1, le=20)
     RAG_MIN_SIMILARITY: float = Field(default=0.60, ge=0, le=1)
 
+    MCP_API_KEY: SecretStr = Field(min_length=16)
+
     @property
     def DATABASE_URL(self) -> URL:
         return URL.create(
