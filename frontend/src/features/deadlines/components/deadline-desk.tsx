@@ -4,6 +4,7 @@ import { getDashboardSummary } from "@/features/dashboard/api";
 import { StaffSays } from "@/features/desks/components/desk-panel";
 import { DESKS_BY_ID } from "@/features/office/office-plan";
 import { getCurrentUser } from "@/lib/auth";
+import { first, formatDate, plural } from "@/lib/format";
 
 import {
   DEADLINE_FILTERS,
@@ -33,25 +34,10 @@ const TAX_LABELS: Record<TaxType, string> = {
   OTHER: "Other",
 };
 
-function first(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
 function parseFilter(value: string | undefined): DeadlineFilter {
   return (DEADLINE_FILTERS as readonly string[]).includes(value ?? "")
     ? (value as DeadlineFilter)
     : "open";
-}
-
-function formatDate(value: string) {
-  return new Date(value.slice(0, 10) + "T00:00:00Z").toLocaleDateString(
-    "en-GB",
-    { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" },
-  );
-}
-
-function plural(count: number, word: string) {
-  return `${count} ${word}${count === 1 ? "" : "s"}`;
 }
 
 function DueBadge({ deadline }: { deadline: Deadline }) {

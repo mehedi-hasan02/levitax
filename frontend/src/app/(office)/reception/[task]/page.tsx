@@ -14,6 +14,7 @@ import {
   isTaskId,
   type Task,
 } from "@/features/reception/tasks";
+import { PaymentDesk } from "@/features/payments/components/payment-desk";
 import { VendorDesk } from "@/features/vendors/components/vendor-desk";
 
 export function generateStaticParams() {
@@ -40,6 +41,8 @@ async function TaskContent({
     <DeskPanel helper={DESKS_BY_ID[task.desk]}>
       {task.id === "vendors" ? (
         <VendorDesk query={await searchParams} />
+      ) : task.id === "payments" ? (
+        <PaymentDesk query={await searchParams} />
       ) : task.id === "deadlines" ? (
         <DeadlineDesk query={await searchParams} />
       ) : (
