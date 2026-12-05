@@ -1,14 +1,17 @@
 import { OrbitControls, OrthographicCamera } from "@react-three/drei";
 import { Canvas, useThree } from "@react-three/fiber";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import type { DeskNotes } from "../desk-notes";
+import type { OfficeScript } from "../errands";
 import { STAFF_DESKS, type DeskId } from "../office-plan";
 import { Desk } from "./desk";
 import { DeskLabels, LabelTracker } from "./desk-labels";
 import { OfficeProps } from "./props";
 import { Room } from "./room";
+import { SpeechBubbles } from "./speech-bubbles";
+import { Staff, type SayHandler } from "./staff";
 
 function OfficeCamera() {
   const width = useThree((state) => state.size.width);
@@ -26,9 +29,28 @@ function OfficeCamera() {
   );
 }
 
-export default function OfficeScene({ notes }: { notes: DeskNotes }) {
+type OfficeSceneProps = {
+  notes: DeskNotes;
+  script: OfficeScript;
+};
+
+export default function OfficeScene({ notes, script }: OfficeSceneProps) {
   const [hovered, setHovered] = useState<DeskId | null>(null);
+  const [messages, setMessages] = useState<Partial<Record<DeskId, string>>>({});
+  const [animate] = useState(
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
   const labels = useRef(new Map<DeskId, HTMLDivElement>());
+  const bubbles = useRef(new Map<DeskId, HTMLDivElement>());
+
+  const handleSay = useCallback<SayHandler>((who, text) => {
+    setMessages((current) => {
+      const next = { ...current };
+      if (text) next[who] = text;
+      else delete next[who];
+      return next;
+    });
+  }, []);
 
   return (
     <div className="relative h-full w-full">
@@ -58,6 +80,12 @@ export default function OfficeScene({ notes }: { notes: DeskNotes }) {
           />
         ))}
         <LabelTracker labels={labels} />
+        <Staff
+          script={script}
+          animate={animate}
+          bubbles={bubbles}
+          onSay={handleSay}
+        />
 
         <OrbitControls
           makeDefault
@@ -72,7 +100,13 @@ export default function OfficeScene({ notes }: { notes: DeskNotes }) {
           maxAzimuthAngle={(5 * Math.PI) / 12}
         />
       </Canvas>
-      <DeskLabels labels={labels} hovered={hovered} notes={notes} />
+      <DeskLabels
+        labels={labels}
+        hovered={hovered}
+        notes={notes}
+        speaking={messages}
+      />
+      <SpeechBubbles elements={bubbles} messages={messages} />
     </div>
   );
 }

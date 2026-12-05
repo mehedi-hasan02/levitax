@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 
 import type { DeskNotes } from "../desk-notes";
+import type { OfficeScript } from "../errands";
 
 export function OfficeLoading() {
   return (
@@ -19,10 +20,15 @@ const OfficeScene = dynamic(() => import("./office-scene"), {
   loading: OfficeLoading,
 });
 
-export function OfficeView({ notes }: { notes: DeskNotes }) {
+type OfficeViewProps = {
+  notes: DeskNotes;
+  script: OfficeScript;
+};
+
+export function OfficeView({ notes, script }: OfficeViewProps) {
   return (
     <div className="absolute inset-0">
-      <OfficeScene notes={notes} />
+      <OfficeScene notes={notes} script={script} />
     </div>
   );
 }

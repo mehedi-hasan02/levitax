@@ -7,6 +7,7 @@ import {
   OfficeView,
 } from "@/features/office/components/office-view";
 import { buildDeskNotes } from "@/features/office/desk-notes";
+import { buildOfficeScript } from "@/features/office/errands";
 import { getCurrentUser } from "@/lib/auth";
 
 async function Office() {
@@ -14,7 +15,12 @@ async function Office() {
     getCurrentUser(),
     getDashboardSummary(),
   ]);
-  return <OfficeView notes={buildDeskNotes(user, summary)} />;
+  return (
+    <OfficeView
+      notes={buildDeskNotes(user, summary)}
+      script={buildOfficeScript(user, summary)}
+    />
+  );
 }
 
 export default function HomePage() {

@@ -30,9 +30,15 @@ type DeskLabelsProps = {
   labels: LabelElements;
   hovered: DeskId | null;
   notes: DeskNotes;
+  speaking: Partial<Record<DeskId, string>>;
 };
 
-export function DeskLabels({ labels, hovered, notes }: DeskLabelsProps) {
+export function DeskLabels({
+  labels,
+  hovered,
+  notes,
+  speaking,
+}: DeskLabelsProps) {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden select-none">
       {STAFF_DESKS.map((desk) => {
@@ -46,7 +52,9 @@ export function DeskLabels({ labels, hovered, notes }: DeskLabelsProps) {
                 labels.current.delete(desk.id);
               };
             }}
-            className="absolute top-0 left-0 will-change-transform"
+            className={`absolute top-0 left-0 transition-opacity duration-300 will-change-transform ${
+              speaking[desk.id] ? "opacity-0" : "opacity-100"
+            }`}
             style={{ transform: "translate3d(-9999px, 0, 0)" }}
           >
             <div

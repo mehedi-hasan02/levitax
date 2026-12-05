@@ -1,4 +1,5 @@
 export type Vec3 = [number, number, number];
+export type Vec2 = [number, number];
 
 export type DeskId =
   | "assistant"
@@ -26,8 +27,8 @@ export const STAFF_DESKS: StaffDesk[] = [
     title: "Reception",
     role: "AI Assistant",
     color: "#f59e0b",
-    position: [-5, 0, 3.6],
-    rotation: 0,
+    position: [-5, 0, 4.2],
+    rotation: Math.PI,
   },
   {
     id: "rates",
@@ -74,7 +75,32 @@ export const STAFF_DESKS: StaffDesk[] = [
     title: "Manager",
     role: "You",
     color: "#0ea5e9",
-    position: [5.4, 0, 3.6],
-    rotation: 0,
+    position: [5.4, 0, 4.2],
+    rotation: Math.PI,
   },
 ];
+
+export const DESKS_BY_ID = Object.fromEntries(
+  STAFF_DESKS.map((desk) => [desk.id, desk]),
+) as Record<DeskId, StaffDesk>;
+
+function toWorld(desk: StaffDesk, [localX, localZ]: Vec2): Vec2 {
+  const cos = Math.cos(desk.rotation);
+  const sin = Math.sin(desk.rotation);
+  return [
+    desk.position[0] + localX * cos + localZ * sin,
+    desk.position[2] - localX * sin + localZ * cos,
+  ];
+}
+
+export function seatOf(id: DeskId): Vec2 {
+  return toWorld(DESKS_BY_ID[id], [0, 0.85]);
+}
+
+export function visitSpotOf(id: DeskId): Vec2 {
+  return toWorld(DESKS_BY_ID[id], [0.9, 0.85]);
+}
+
+export function seatedYaw(id: DeskId): number {
+  return DESKS_BY_ID[id].rotation + Math.PI;
+}
