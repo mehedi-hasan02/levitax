@@ -1,32 +1,38 @@
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { DeadlineDesk } from "@/features/deadlines/components/deadline-desk";
 import {
   DeskPanel,
   PanelLoading,
-  StaffSays,
 } from "@/features/desks/components/desk-panel";
-import { DeadlineDesk } from "@/features/deadlines/components/deadline-desk";
+import { LibraryDesk } from "@/features/library/components/library-desk";
 import { DESKS_BY_ID } from "@/features/office/office-plan";
+import { PaymentDesk } from "@/features/payments/components/payment-desk";
+import { RateDesk } from "@/features/rates/components/rate-desk";
 import {
   TASK_IDS,
   TASKS,
   isTaskId,
-  type Task,
+  type TaskId,
 } from "@/features/reception/tasks";
-import { PaymentDesk } from "@/features/payments/components/payment-desk";
 import { VendorDesk } from "@/features/vendors/components/vendor-desk";
+
+type Query = Record<string, string | string[] | undefined>;
+
+const DESK_CONTENT: Record<
+  TaskId,
+  (props: { query: Query }) => Promise<React.ReactNode>
+> = {
+  vendors: VendorDesk,
+  payments: PaymentDesk,
+  deadlines: DeadlineDesk,
+  rates: RateDesk,
+  library: LibraryDesk,
+};
 
 export function generateStaticParams() {
   return TASK_IDS.map((task) => ({ task }));
-}
-
-function ComingSoon({ task }: { task: Task }) {
-  return (
-    <StaffSays color={DESKS_BY_ID[task.desk].color}>
-      I&apos;m getting the {task.label.toLowerCase()} ready. Coming very soon!
-    </StaffSays>
-  );
 }
 
 async function TaskContent({
@@ -35,19 +41,11 @@ async function TaskContent({
 }: PageProps<"/reception/[task]">) {
   const { task: taskId } = await params;
   if (!isTaskId(taskId)) notFound();
-  const task = TASKS[taskId];
+  const Content = DESK_CONTENT[taskId];
 
   return (
-    <DeskPanel helper={DESKS_BY_ID[task.desk]}>
-      {task.id === "vendors" ? (
-        <VendorDesk query={await searchParams} />
-      ) : task.id === "payments" ? (
-        <PaymentDesk query={await searchParams} />
-      ) : task.id === "deadlines" ? (
-        <DeadlineDesk query={await searchParams} />
-      ) : (
-        <ComingSoon task={task} />
-      )}
+    <DeskPanel helper={DESKS_BY_ID[TASKS[taskId].desk]}>
+      <Content query={await searchParams} />
     </DeskPanel>
   );
 }
