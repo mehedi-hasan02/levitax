@@ -6,6 +6,7 @@ import {
   PanelLoading,
   StaffSays,
 } from "@/features/desks/components/desk-panel";
+import { DeadlineDesk } from "@/features/deadlines/components/deadline-desk";
 import { DESKS_BY_ID } from "@/features/office/office-plan";
 import {
   TASK_IDS,
@@ -39,6 +40,8 @@ async function TaskContent({
     <DeskPanel helper={DESKS_BY_ID[task.desk]}>
       {task.id === "vendors" ? (
         <VendorDesk query={await searchParams} />
+      ) : task.id === "deadlines" ? (
+        <DeadlineDesk query={await searchParams} />
       ) : (
         <ComingSoon task={task} />
       )}
