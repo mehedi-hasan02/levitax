@@ -67,6 +67,6 @@ export async function saveVendor(
   revalidatePath("/", "layout");
   const verb = id ? "updated" : "added";
   redirect(
-    `/desk/vendors?saved=${encodeURIComponent(`${values.name} ${verb}`)}`,
+    `/reception/vendors?saved=${encodeURIComponent(`${values.name} ${verb}`)}`,
   );
 }

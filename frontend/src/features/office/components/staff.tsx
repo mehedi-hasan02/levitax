@@ -4,6 +4,7 @@ import { Vector3 } from "three";
 
 import { LOOKS, yawTowards, type Agent, type AgentMap } from "../agents";
 import type { Errand, OfficeScript } from "../errands";
+import { TASKS, type OfficeFocus } from "@/features/reception/tasks";
 import {
   DOOR,
   WATER_COOLER,
@@ -29,10 +30,11 @@ type Step =
   | { type: "walk"; who: DeskId; to: Place; face: Vec2 }
   | { type: "say"; who: DeskId; text: string; seconds: number }
   | { type: "wait"; seconds: number }
-  | { type: "hold"; desk: DeskId }
+  | { type: "hold" }
   | { type: "sit"; who: DeskId };
 
 type Run = {
+  errand?: boolean;
   steps: Step[];
   index: number;
   started: boolean;
@@ -41,7 +43,7 @@ type Run = {
 };
 
 type Director = {
-  selected: DeskId | null;
+  focusKey: string;
   runs: Run[];
   cooldown: number;
   nextErrand: number;
@@ -195,7 +197,7 @@ function newRun(steps: Step[], actors: DeskId[]): Run {
 type StaffProps = {
   script: OfficeScript;
   animate: boolean;
-  selected: DeskId | null;
+  focus: OfficeFocus;
   bubbles: BubbleElements;
   onSay: SayHandler;
   onSelect: (id: DeskId) => void;
@@ -206,14 +208,14 @@ const anchor = new Vector3();
 export function Staff({
   script,
   animate,
-  selected,
+  focus,
   bubbles,
   onSay,
   onSelect,
 }: StaffProps) {
   const agents = useRef(createAgents(animate));
   const director = useRef<Director>({
-    selected: null,
+    focusKey: "",
     runs: [],
     cooldown: 4,
     nextErrand: 0,
@@ -265,7 +267,7 @@ export function Staff({
     } else if (step.type === "wait") {
       done = run.timer >= step.seconds;
     } else if (step.type === "hold") {
-      done = director.current.selected !== step.desk;
+      done = director.current.focusKey === "";
     } else {
       done = true;
     }
@@ -277,7 +279,12 @@ export function Staff({
     return run.index >= run.steps.length;
   }
 
-  function cancelRuns(state: Director, map: AgentMap, ids: DeskId[]) {
+  function cancelRuns(
+    state: Director,
+    map: AgentMap,
+    ids: DeskId[],
+    reassigned: DeskId[] = [],
+  ) {
     const cancelled = state.runs.filter((run) =>
       run.actors.some((actor) => ids.includes(actor)),
     );
@@ -291,47 +298,77 @@ export function Staff({
           agent.mode = "standing";
           agent.path = [];
         }
-        if (actor !== "manager" && agent.mode !== "sitting") {
+        const getsNewRun = actor === "manager" || reassigned.includes(actor);
+        if (!getsNewRun && agent.mode !== "sitting") {
           state.runs.push(newRun(homeSteps(actor), [actor]));
         }
       }
     }
   }
 
-  function visit(state: Director, map: AgentMap, desk: DeskId | null) {
-    const target = desk === "manager" ? null : desk;
-    cancelRuns(state, map, target ? ["manager", target] : ["manager"]);
-    const manager = map.get("manager")!;
+  function delegate(
+    state: Director,
+    map: AgentMap,
+    visits: { desk: DeskId; ask: string; reply: string }[],
+  ) {
+    const desks = visits.map((visit) => visit.desk);
+    cancelRuns(state, map, ["assistant", ...desks], ["assistant"]);
+    const steps: Step[] = visits.flatMap(({ desk, ask, reply }): Step[] => [
+      {
+        type: "walk",
+        who: "assistant",
+        to: visitPlace(desk),
+        face: seatOf(desk),
+      },
+      { type: "say", who: "assistant", text: ask, seconds: talkLength(ask) },
+      { type: "say", who: desk, text: reply, seconds: talkLength(reply) },
+    ]);
+    state.runs.push(
+      newRun([...steps, ...homeSteps("assistant")], ["assistant", ...desks]),
+    );
+  }
 
-    if (!target) {
-      if (manager.mode !== "sitting") {
+  function changeFocus(state: Director, map: AgentMap, next: OfficeFocus) {
+    const wasAway = state.focusKey === "";
+    state.focusKey = next ? `reception:${next.task ?? ""}` : "";
+
+    if (!next) {
+      cancelRuns(state, map, ["manager"]);
+      if (map.get("manager")!.mode !== "sitting") {
         state.runs.push(newRun(homeSteps("manager"), ["manager"]));
       }
       return;
     }
 
-    const greeting = script.deskGreetings[target] ?? `Hi ${script.firstName}!`;
-    state.runs.push(
-      newRun(
-        [
-          {
-            type: "walk",
-            who: "manager",
-            to: visitPlace(target),
-            face: seatOf(target),
-          },
-          {
-            type: "say",
-            who: target,
-            text: greeting,
-            seconds: talkLength(greeting),
-          },
-          { type: "hold", desk: target },
-          ...homeSteps("manager"),
-        ],
-        ["manager", target],
-      ),
-    );
+    if (wasAway) {
+      cancelRuns(state, map, ["manager", "assistant"], ["assistant"]);
+      const steps: Step[] = [
+        {
+          type: "walk",
+          who: "manager",
+          to: visitPlace("assistant"),
+          face: seatOf("assistant"),
+        },
+      ];
+      if (!next.task) {
+        const greeting = script.deskGreetings.assistant ?? "Hi!";
+        steps.push({
+          type: "say",
+          who: "assistant",
+          text: greeting,
+          seconds: talkLength(greeting),
+        });
+      }
+      steps.push({ type: "hold" }, ...homeSteps("manager"));
+      state.runs.push(newRun(steps, ["manager"]));
+    }
+
+    if (next.task) {
+      const task = TASKS[next.task];
+      delegate(state, map, [
+        { desk: task.desk, ask: task.request, reply: task.reply },
+      ]);
+    }
   }
 
   function schedule(state: Director, delta: number) {
@@ -349,9 +386,14 @@ export function Staff({
     }
 
     state.cooldown -= delta;
-    if (state.cooldown > 0 || state.runs.length >= 2) return;
+    const errandRuns = state.runs.filter((run) => run.errand).length;
+    if (state.cooldown > 0 || errandRuns >= 2) return;
 
     const busy = new Set(state.runs.flatMap((run) => run.actors));
+    if (state.focusKey) {
+      busy.add("manager");
+      busy.add("assistant");
+    }
     const { errands } = script;
     for (let tries = 0; tries < errands.length; tries++) {
       const index = (state.nextErrand + tries) % errands.length;
@@ -359,7 +401,7 @@ export function Staff({
       const steps = errandSteps(errand);
       const actors = [...new Set(steps.flatMap(stepActors))];
       if (actors.some((id) => busy.has(id))) continue;
-      state.runs.push({ steps, index: 0, started: false, timer: 0, actors });
+      state.runs.push({ ...newRun(steps, actors), errand: true });
       state.nextErrand = index + 1;
       state.cooldown = 3 + (index % 3) * 1.5;
       return;
@@ -373,10 +415,8 @@ export function Staff({
     const state = director.current;
 
     if (animate) {
-      if (selected !== state.selected) {
-        state.selected = selected;
-        visit(state, map, selected);
-      }
+      const key = focus ? `reception:${focus.task ?? ""}` : "";
+      if (key !== state.focusKey) changeFocus(state, map, focus);
       schedule(state, delta);
       state.runs = state.runs.filter((run) => !updateRun(run, map, delta));
     }

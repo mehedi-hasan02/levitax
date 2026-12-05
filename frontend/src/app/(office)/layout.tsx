@@ -50,7 +50,7 @@ export default function OfficeLayout({ children }: LayoutProps<"/">) {
       </div>
 
       <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-white/80 px-4 py-1.5 text-xs whitespace-nowrap text-slate-600 shadow-sm">
-        Click a desk to talk to the team · Drag to look around
+        Click Reception to get things done · Drag to look around
       </p>
 
       {children}

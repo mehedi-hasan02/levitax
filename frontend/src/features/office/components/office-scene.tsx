@@ -6,7 +6,9 @@ import { useCallback, useRef, useState } from "react";
 
 import type { DeskNotes } from "../desk-notes";
 import type { OfficeScript } from "../errands";
-import { DESKS_BY_ID, STAFF_DESKS, type DeskId } from "../office-plan";
+import { focusFromPath, TASKS } from "@/features/reception/tasks";
+
+import { STAFF_DESKS, type DeskId } from "../office-plan";
 import { Desk } from "./desk";
 import { DeskLabels, LabelTracker } from "./desk-labels";
 import { OfficeProps } from "./props";
@@ -43,15 +45,10 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
   );
   const router = useRouter();
   const pathname = usePathname();
-  const pathDesk = pathname.startsWith("/desk/") ? pathname.split("/")[2] : "";
-  const selected = pathDesk in DESKS_BY_ID ? (pathDesk as DeskId) : null;
+  const focus = focusFromPath(pathname);
+  const helperDesk = focus?.task ? TASKS[focus.task].desk : null;
   const labels = useRef(new Map<DeskId, HTMLDivElement>());
   const bubbles = useRef(new Map<DeskId, HTMLDivElement>());
-
-  const handleSelect = useCallback(
-    (id: DeskId) => router.push(`/desk/${id}`, { scroll: false }),
-    [router],
-  );
 
   const handleSay = useCallback<SayHandler>((who, text) => {
     setMessages((current) => {
@@ -62,9 +59,21 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
     });
   }, []);
 
+  const atReception = focus !== null;
+  const handleSelect = useCallback(
+    (id: DeskId) => {
+      if (id !== "assistant" && id !== "manager") {
+        handleSay(id, "Please ask at Reception 🙂");
+        window.setTimeout(() => handleSay(id, null), 2500);
+      }
+      if (!atReception) router.push("/reception", { scroll: false });
+    },
+    [atReception, handleSay, router],
+  );
+
   return (
     <div
-      className={`relative h-full w-full ${selected ? "sm:w-[calc(100%-460px)]" : ""}`}
+      className={`relative h-full w-full ${atReception ? "sm:w-[calc(100%-460px)]" : ""}`}
     >
       <Canvas shadows dpr={[1, 2]}>
         <OfficeCamera />
@@ -88,7 +97,9 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
             key={desk.id}
             desk={desk}
             hovered={hovered === desk.id}
-            selected={selected === desk.id}
+            selected={
+              atReception && (desk.id === "assistant" || desk.id === helperDesk)
+            }
             onHover={setHovered}
             onSelect={handleSelect}
           />
@@ -97,7 +108,7 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
         <Staff
           script={script}
           animate={animate}
-          selected={selected}
+          focus={focus}
           bubbles={bubbles}
           onSay={handleSay}
           onSelect={handleSelect}

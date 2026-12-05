@@ -47,7 +47,7 @@ function VendorCard({ vendor, canEdit }: { vendor: Vendor; canEdit: boolean }) {
         </div>
         {canEdit && (
           <Link
-            href={`/desk/vendors?edit=${vendor.id}`}
+            href={`/reception/vendors?edit=${vendor.id}`}
             scroll={false}
             className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
               missing
@@ -129,8 +129,8 @@ export async function VendorDesk({ query }: { query: Query }) {
               key={option.value}
               href={
                 option.value === "all"
-                  ? "/desk/vendors"
-                  : `/desk/vendors?show=${option.value}`
+                  ? "/reception/vendors"
+                  : `/reception/vendors?show=${option.value}`
               }
               scroll={false}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
@@ -146,7 +146,7 @@ export async function VendorDesk({ query }: { query: Query }) {
         })}
         {canEdit && (
           <Link
-            href="/desk/vendors?new=1"
+            href="/reception/vendors?new=1"
             scroll={false}
             className="ml-auto rounded-full bg-blue-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-blue-500"
           >
@@ -155,7 +155,7 @@ export async function VendorDesk({ query }: { query: Query }) {
         )}
       </div>
 
-      <Form action="/desk/vendors" scroll={false} className="flex gap-2">
+      <Form action="/reception/vendors" scroll={false} className="flex gap-2">
         {filter !== "all" && <input type="hidden" name="show" value={filter} />}
         <input
           name="q"
