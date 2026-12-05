@@ -3,6 +3,7 @@ import { Canvas, useThree } from "@react-three/fiber";
 
 import { useRef, useState } from "react";
 
+import type { DeskNotes } from "../desk-notes";
 import { STAFF_DESKS, type DeskId } from "../office-plan";
 import { Desk } from "./desk";
 import { DeskLabels, LabelTracker } from "./desk-labels";
@@ -25,7 +26,7 @@ function OfficeCamera() {
   );
 }
 
-export default function OfficeScene() {
+export default function OfficeScene({ notes }: { notes: DeskNotes }) {
   const [hovered, setHovered] = useState<DeskId | null>(null);
   const labels = useRef(new Map<DeskId, HTMLDivElement>());
 
@@ -71,7 +72,7 @@ export default function OfficeScene() {
           maxAzimuthAngle={(5 * Math.PI) / 12}
         />
       </Canvas>
-      <DeskLabels labels={labels} hovered={hovered} />
+      <DeskLabels labels={labels} hovered={hovered} notes={notes} />
     </div>
   );
 }
