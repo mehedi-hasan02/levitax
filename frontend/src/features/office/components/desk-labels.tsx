@@ -3,6 +3,7 @@ import type { RefObject } from "react";
 import { Vector3 } from "three";
 
 import type { DeskNotes } from "../desk-notes";
+import { pinToPoint } from "./screen-anchor";
 import { LABEL_HEIGHT, STAFF_DESKS, type DeskId } from "../office-plan";
 
 export type LabelElements = RefObject<Map<DeskId, HTMLDivElement>>;
@@ -14,12 +15,8 @@ export function LabelTracker({ labels }: { labels: LabelElements }) {
     for (const desk of STAFF_DESKS) {
       const element = labels.current.get(desk.id);
       if (!element) continue;
-      anchor
-        .set(desk.position[0], LABEL_HEIGHT, desk.position[2])
-        .project(camera);
-      const x = ((anchor.x + 1) / 2) * size.width;
-      const y = ((1 - anchor.y) / 2) * size.height;
-      element.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+      anchor.set(desk.position[0], LABEL_HEIGHT, desk.position[2]);
+      pinToPoint(element, anchor, camera, size, "translate(-50%, -50%)");
     }
   });
 

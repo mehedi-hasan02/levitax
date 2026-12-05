@@ -6,6 +6,7 @@ import {
   OfficeLoading,
   OfficeView,
 } from "@/features/office/components/office-view";
+import { OfficeHint } from "@/features/office/components/office-hint";
 import { buildDeskNotes } from "@/features/office/desk-notes";
 import { buildOfficeScript } from "@/features/office/errands";
 import { OfficeEventsProvider } from "@/features/office/office-events";
@@ -51,9 +52,7 @@ export default function OfficeLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </div>
 
-        <p className="pointer-events-none absolute bottom-6 left-1/2 -translate-x-1/2 rounded-full bg-white/80 px-4 py-1.5 text-xs whitespace-nowrap text-slate-600 shadow-sm">
-          Click Reception to get things done · Drag to look around
-        </p>
+        <OfficeHint />
 
         {children}
       </main>

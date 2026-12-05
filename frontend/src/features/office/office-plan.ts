@@ -10,7 +10,10 @@ export type DeskId =
   | "library"
   | "manager";
 
-export const LABEL_HEIGHT = 2.05;
+export const LABEL_HEIGHT = 2.3;
+
+/** The office interior in metres. The camera stands near the front wall. */
+export const ROOM = { minX: -9, maxX: 9, minZ: -7, maxZ: 12.5, height: 3.4 };
 
 export type StaffDesk = {
   id: DeskId;
@@ -27,7 +30,7 @@ export const STAFF_DESKS: StaffDesk[] = [
     title: "Reception",
     role: "AI Assistant",
     color: "#f59e0b",
-    position: [-5, 0, 4.2],
+    position: [-4.4, 0, 4.2],
     rotation: Math.PI,
   },
   {
@@ -75,7 +78,7 @@ export const STAFF_DESKS: StaffDesk[] = [
     title: "Manager",
     role: "You",
     color: "#0ea5e9",
-    position: [5.4, 0, 4.2],
+    position: [4.8, 0, 4.2],
     rotation: Math.PI,
   },
 ];
@@ -94,11 +97,11 @@ function toWorld(desk: StaffDesk, [localX, localZ]: Vec2): Vec2 {
 }
 
 export function seatOf(id: DeskId): Vec2 {
-  return toWorld(DESKS_BY_ID[id], [0, 0.85]);
+  return toWorld(DESKS_BY_ID[id], [0, 0.8]);
 }
 
 export function visitSpotOf(id: DeskId): Vec2 {
-  return toWorld(DESKS_BY_ID[id], [0.9, 0.85]);
+  return toWorld(DESKS_BY_ID[id], [0.95, 0.85]);
 }
 
 export function seatedYaw(id: DeskId): number {

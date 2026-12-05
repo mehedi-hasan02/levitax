@@ -18,16 +18,71 @@ export type Agent = {
 
 export type AgentMap = Map<DeskId, Agent>;
 
-export type Look = { skin: string; hair: string; pants: string };
+export type Look = {
+  skin: string;
+  hair: string;
+  style: "short" | "long" | "bun";
+  pants: string;
+  shoes: string;
+  jacket?: string;
+  glasses?: boolean;
+};
 
 export const LOOKS: Record<DeskId, Look> = {
-  assistant: { skin: "#d9a066", hair: "#2b1d14", pants: "#334155" },
-  rates: { skin: "#8d5524", hair: "#1c1917", pants: "#1e293b" },
-  deadlines: { skin: "#c68642", hair: "#3f2a1d", pants: "#475569" },
-  vendors: { skin: "#e0ac69", hair: "#111827", pants: "#334155" },
-  payments: { skin: "#a86b3c", hair: "#292524", pants: "#1e293b" },
-  library: { skin: "#f1c27d", hair: "#57534e", pants: "#475569" },
-  manager: { skin: "#c68642", hair: "#1c1917", pants: "#0f172a" },
+  assistant: {
+    skin: "#c98e5f",
+    hair: "#1f1410",
+    style: "long",
+    pants: "#2f3542",
+    shoes: "#1a1a1a",
+    jacket: "#3d4a5c",
+  },
+  rates: {
+    skin: "#8d5524",
+    hair: "#151210",
+    style: "short",
+    pants: "#24303f",
+    shoes: "#3b2a20",
+    glasses: true,
+  },
+  deadlines: {
+    skin: "#c68642",
+    hair: "#2e1f16",
+    style: "bun",
+    pants: "#454c57",
+    shoes: "#1a1a1a",
+  },
+  vendors: {
+    skin: "#e0ac69",
+    hair: "#111827",
+    style: "short",
+    pants: "#30394a",
+    shoes: "#2b2b2b",
+  },
+  payments: {
+    skin: "#a86b3c",
+    hair: "#221a16",
+    style: "long",
+    pants: "#1f2733",
+    shoes: "#1a1a1a",
+    glasses: true,
+  },
+  library: {
+    skin: "#f1c27d",
+    hair: "#6b625a",
+    style: "short",
+    pants: "#4a4f57",
+    shoes: "#4a3424",
+    glasses: true,
+  },
+  manager: {
+    skin: "#b97a4e",
+    hair: "#141210",
+    style: "short",
+    pants: "#1c2230",
+    shoes: "#111111",
+    jacket: "#232b3a",
+  },
 };
 
 export function yawTowards(from: Vec2, to: Vec2) {

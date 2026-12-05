@@ -23,10 +23,11 @@ import {
   type Vec2,
 } from "../office-plan";
 import { Person } from "./person";
+import { pinToPoint } from "./screen-anchor";
 
 const WALK_SPEED = 1.4;
 const TURN_SPEED = 8;
-const COOLER: Vec2 = [-8.3, -6.3];
+const COOLER: Vec2 = [8.4, -6.5];
 
 type Step =
   | { type: "walk"; who: DeskId; to: Place; face: Vec2 }
@@ -432,12 +433,8 @@ export function Staff({
 
       const element = bubbles.current.get(agent.id);
       if (!element) continue;
-      anchor
-        .set(agent.x, agent.mode === "sitting" ? 1.75 : 1.9, agent.z)
-        .project(camera);
-      const x = ((anchor.x + 1) / 2) * size.width;
-      const y = ((1 - anchor.y) / 2) * size.height;
-      element.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -100%)`;
+      anchor.set(agent.x, agent.mode === "sitting" ? 1.55 : 2, agent.z);
+      pinToPoint(element, anchor, camera, size, "translate(-50%, -100%)");
     }
   });
 

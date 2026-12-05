@@ -1,5 +1,5 @@
-import { OrbitControls, OrthographicCamera } from "@react-three/drei";
-import { Canvas, useThree } from "@react-three/fiber";
+import { Environment, Lightformer } from "@react-three/drei";
+import { Canvas } from "@react-three/fiber";
 
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -9,7 +9,8 @@ import type { OfficeScript } from "../errands";
 import { focusFromPath, TASKS } from "@/features/reception/tasks";
 
 import { useOfficeEvents, type Visit } from "../office-events";
-import { STAFF_DESKS, type DeskId } from "../office-plan";
+import { DESKS_BY_ID, STAFF_DESKS, type DeskId } from "../office-plan";
+import { CameraRig } from "./camera-rig";
 import { Desk } from "./desk";
 import { DeskLabels, LabelTracker } from "./desk-labels";
 import { OfficeProps } from "./props";
@@ -17,19 +18,60 @@ import { Room } from "./room";
 import { SpeechBubbles } from "./speech-bubbles";
 import { Staff, type SayHandler } from "./staff";
 
-function OfficeCamera() {
-  const width = useThree((state) => state.size.width);
-  const height = useThree((state) => state.size.height);
-  const zoom = Math.min(width / 28, height / 15);
-
+function Lighting() {
   return (
-    <OrthographicCamera
-      makeDefault
-      position={[18, 16, 18]}
-      zoom={zoom}
-      near={0.1}
-      far={200}
-    />
+    <>
+      <Environment resolution={256} frames={1} environmentIntensity={0.95}>
+        <Lightformer
+          form="rect"
+          intensity={1.6}
+          color="#ffffff"
+          scale={[18, 18, 1]}
+          position={[0, 6, 0]}
+          rotation-x={Math.PI / 2}
+        />
+        <Lightformer
+          form="rect"
+          intensity={2.4}
+          color="#dcefff"
+          scale={[16, 3, 1]}
+          position={[0, 2, -9]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={1.4}
+          color="#fff1dc"
+          scale={[14, 3, 1]}
+          position={[10, 2, 0]}
+          rotation-y={-Math.PI / 2}
+        />
+        <Lightformer
+          form="rect"
+          intensity={0.5}
+          color="#f3ede4"
+          scale={[18, 6, 1]}
+          position={[0, 1, 13]}
+          rotation-y={Math.PI}
+        />
+      </Environment>
+      <hemisphereLight args={["#fffaf0", "#c9b89c", 0.75]} />
+      <directionalLight
+        castShadow
+        position={[5, 13, -3]}
+        intensity={1.7}
+        color="#fff6e8"
+        shadow-mapSize={[2048, 2048]}
+        shadow-camera-left={-12}
+        shadow-camera-right={12}
+        shadow-camera-top={13}
+        shadow-camera-bottom={-13}
+        shadow-camera-near={1}
+        shadow-camera-far={30}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-radius={5}
+      />
+    </>
   );
 }
 
@@ -84,29 +126,25 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
 
   return (
     <div
-      className={`relative h-full w-full ${atReception ? "sm:w-[calc(100%-460px)]" : ""}`}
+      className={`relative h-full w-full cursor-grab touch-none active:cursor-grabbing ${atReception ? "sm:w-[calc(100%-460px)]" : ""}`}
     >
-      <Canvas shadows dpr={[1, 2]}>
-        <OfficeCamera />
-        <hemisphereLight args={["#fff7e8", "#d9c7a8", 1.1]} />
-        <directionalLight
-          castShadow
-          position={[10, 18, 8]}
-          intensity={1.8}
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-14}
-          shadow-camera-right={14}
-          shadow-camera-top={14}
-          shadow-camera-bottom={-14}
-          shadow-bias={-0.0005}
+      <Canvas
+        shadows="percentage"
+        dpr={[1, 1.75]}
+        camera={{ position: [0.2, 3.1, 10.2], fov: 60, near: 0.05, far: 120 }}
+      >
+        <CameraRig
+          focus={helperDesk ? DESKS_BY_ID[helperDesk].position : null}
         />
+        <Lighting />
 
-        <Room />
+        <Room notes={notes} />
         <OfficeProps />
-        {STAFF_DESKS.map((desk) => (
+        {STAFF_DESKS.map((desk, index) => (
           <Desk
             key={desk.id}
             desk={desk}
+            index={index}
             hovered={hovered === desk.id}
             selected={
               atReception && (desk.id === "assistant" || desk.id === helperDesk)
@@ -124,19 +162,6 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
           bubbles={bubbles}
           onSay={handleSay}
           onSelect={handleSelect}
-        />
-
-        <OrbitControls
-          makeDefault
-          target={[0, 2.2, 0]}
-          enablePan={false}
-          enableDamping
-          minZoom={20}
-          maxZoom={140}
-          minPolarAngle={0.6}
-          maxPolarAngle={1.15}
-          minAzimuthAngle={Math.PI / 12}
-          maxAzimuthAngle={(5 * Math.PI) / 12}
         />
       </Canvas>
       <DeskLabels

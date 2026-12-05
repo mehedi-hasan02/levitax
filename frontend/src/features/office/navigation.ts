@@ -13,13 +13,14 @@ const NODES = {
   vendors: [2.6, BACK_AISLE],
   backRight: [RIGHT_AISLE, BACK_AISLE],
   payments: [6.1, BACK_AISLE],
+  coolerAisle: [7.8, BACK_AISLE],
   library: [LEFT_AISLE, -0.6],
-  doorway: [-7.6, FRONT_AISLE],
+  doorway: [-7.6, -4.6],
   frontLeft: [LEFT_AISLE, FRONT_AISLE],
-  assistant: [-5, FRONT_AISLE],
+  assistant: [-4.4, FRONT_AISLE],
   tableFront: [1.6, FRONT_AISLE],
   frontRight: [RIGHT_AISLE, FRONT_AISLE],
-  manager: [5.4, FRONT_AISLE],
+  manager: [4.8, FRONT_AISLE],
 } satisfies Record<string, Vec2>;
 
 type NodeId = keyof typeof NODES;
@@ -31,9 +32,10 @@ const EDGES: [NodeId, NodeId][] = [
   ["tableBack", "vendors"],
   ["vendors", "backRight"],
   ["backRight", "payments"],
+  ["payments", "coolerAisle"],
   ["backLeft", "library"],
   ["library", "frontLeft"],
-  ["doorway", "frontLeft"],
+  ["doorway", "backLeft"],
   ["frontLeft", "assistant"],
   ["assistant", "tableFront"],
   ["tableFront", "frontRight"],
@@ -43,8 +45,8 @@ const EDGES: [NodeId, NodeId][] = [
 
 export type Place = { point: Vec2; node: NodeId };
 
-export const DOOR: Place = { point: [-8.5, 4], node: "doorway" };
-export const WATER_COOLER: Place = { point: [-7.6, -5.6], node: "backLeft" };
+export const DOOR: Place = { point: [-8.6, -5], node: "doorway" };
+export const WATER_COOLER: Place = { point: [7.7, -5.7], node: "coolerAisle" };
 
 export function seatPlace(id: DeskId): Place {
   return { point: seatOf(id), node: id };
