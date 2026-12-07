@@ -20,7 +20,7 @@ export type ChatMessage = {
   role: "user" | "assistant" | "error";
   text: string;
   helpers?: DeskId[];
-  sources?: { source: string; section: string | null }[];
+  sources?: { title: string; sections: string[] }[];
 };
 
 type ChatStore = {

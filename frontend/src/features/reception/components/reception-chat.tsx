@@ -124,17 +124,24 @@ export function ReceptionChat() {
                 <RichText text={message.text} />
               </div>
               {message.sources && message.sources.length > 0 && (
-                <ul className="flex flex-wrap gap-1">
-                  {message.sources.map((source) => (
-                    <li
-                      key={`${source.source}:${source.section}`}
-                      className="rounded bg-teal-50 px-2 py-0.5 text-[11px] text-teal-800"
-                    >
-                      📄 {source.source}
-                      {source.section && ` · ${source.section}`}
-                    </li>
-                  ))}
-                </ul>
+                <div className="space-y-1 text-[11px]">
+                  <p className="text-slate-500">From the law library:</p>
+                  <ul className="flex flex-wrap gap-1">
+                    {message.sources.map((source) => (
+                      <li
+                        key={source.title}
+                        title={
+                          source.sections.length > 0
+                            ? `Sections: ${source.sections.join(", ")}`
+                            : undefined
+                        }
+                        className="rounded bg-teal-50 px-2 py-0.5 text-teal-800"
+                      >
+                        📄 {source.title}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
             </div>
           ),
