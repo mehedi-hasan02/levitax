@@ -12,7 +12,7 @@ questions from the company's own data and from the tax law, citing its sources.
 | Live API (Swagger)          | https://levitax-api.onrender.com/docs     |
 | Demo video (Google Drive)   | VIDEO_LINK_HERE                           |
 | Git repository              | https://github.com/mehedi-hasan02/levitax |
-| Live app (frontend, Vercel) | FRONTEND_LINK_HERE                        |
+| Live app (frontend, Vercel) | https://levitax.vercel.app/               |
 
 **Demo accounts** (password `Demo@12345`): `admin@levitax.com`, `accountant@levitax.com` and
 `auditor@levitax.com`.
@@ -271,42 +271,6 @@ Errors have one shape. Creating a second vendor with the same TIN gives 409:
 ```
 
 An accountant trying to create a vendor gets 403 `ADMIN_REQUIRED`.
-
-**Calculate a deduction** without saving:
-
-```bash
-curl -s -X POST $BASE/api/v1/payments/preview -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"vendor_id": "<vendor id>", "service_code": "CONSULTANCY", "base_amount": "100000", "vat_amount": "15000", "payment_date": "2026-11-04"}'
-```
-
-```json
-{ "fiscal_year": "2026-27", "tds_percent": "10.00", "vds_percent": "15.00", "tds_amount": "10000.00", "vds_amount": "15000.00", "net_payable": "90000.00", "tds_law_ref": "Income Tax Act 2023, withholding on professional services (sample)", … }
-```
-
-**Chat with the AI assistant:**
-
-```bash
-curl -s -X POST $BASE/api/v1/chat -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"message": "How much TDS and VDS on a 50,000 taka IT services bill from Surma IT Solutions?"}'
-```
-
-```json
-{
-  "session_id": "db2acc4c-…",
-  "answer": "For a bill of BDT 50,000.00 from Surma IT Solutions Ltd for IT and software services … TDS: BDT 5,000.00 (10.00%) … VDS: BDT 2,500.00 (5.00%) …",
-  "tool_calls": [
-    { "name": "search_rates", "status": "ok" },
-    { "name": "get_vendor_status", "status": "ok" },
-    { "name": "calculate_deduction", "status": "ok" }
-  ],
-  "sources": []
-}
-```
-
-Send `session_id` back with the next message to continue the same chat. A law question such as
-`"How do I issue Mushak 6.6?"` uses the knowledge search and fills `sources` with the documents it used.
 
 **MCP:** connect any MCP client to `$BASE/mcp` with the header `X-API-Key: <MCP_API_KEY>`, or run it over
 stdio. See [backend/README.md](backend/README.md#mcp-server).
