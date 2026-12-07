@@ -4,8 +4,14 @@ import { useEffect, useRef, useState, useTransition } from "react";
 
 import { useOfficeEvents } from "@/features/office/office-events";
 import { DESKS_BY_ID } from "@/features/office/office-plan";
+import { formatDate } from "@/lib/format";
 
-import { askReception } from "../chat-actions";
+import {
+  askReception,
+  listPastChats,
+  openPastChat,
+  type PastChat,
+} from "../chat-actions";
 import { visitsForTools } from "../tasks";
 import { RichText } from "./rich-text";
 
@@ -23,7 +29,52 @@ export function ReceptionChat() {
   const { messages, setMessages, sessionId, setSessionId } = chat;
   const [draft, setDraft] = useState("");
   const [pending, startTransition] = useTransition();
+  const [past, setPast] = useState<PastChat[] | null>(null);
+  const [pastError, setPastError] = useState<string | null>(null);
+  const [loadingPast, startLoadingPast] = useTransition();
   const endRef = useRef<HTMLDivElement>(null);
+
+  function togglePast() {
+    if (past) {
+      setPast(null);
+      return;
+    }
+    setPastError(null);
+    startLoadingPast(async () => {
+      const chats = await listPastChats();
+      if (chats) setPast(chats);
+      else setPastError("Past chats couldn't be loaded. Please try again.");
+    });
+  }
+
+  function openChat(id: string) {
+    setPastError(null);
+    startLoadingPast(async () => {
+      const reply = await openPastChat(id);
+      if (!reply.ok) {
+        setPastError(reply.error);
+        return;
+      }
+      const base = Date.now();
+      setSessionId(id);
+      setMessages(
+        reply.messages.map((message, index) => ({
+          id: base + index,
+          role: message.role,
+          text: message.text,
+          helpers: visitsForTools(message.tools).map((visit) => visit.desk),
+          sources: message.sources,
+        })),
+      );
+      setPast(null);
+    });
+  }
+
+  function newChat() {
+    setMessages([]);
+    setSessionId(null);
+    setPast(null);
+  }
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -65,9 +116,73 @@ export function ReceptionChat() {
 
   return (
     <section className="space-y-3 border-t border-slate-200 pt-4">
-      <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
-        Ask Reception
-      </h3>
+      <div className="flex items-center gap-2">
+        <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+          Ask Reception
+        </h3>
+        <div className="ml-auto flex gap-1.5">
+          {messages.length > 0 && (
+            <button
+              type="button"
+              onClick={newChat}
+              disabled={pending}
+              className="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+            >
+              New chat
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={togglePast}
+            disabled={pending || loadingPast}
+            aria-expanded={past !== null}
+            className="rounded-full border border-slate-200 px-2.5 py-0.5 text-[11px] font-medium text-slate-600 transition hover:bg-slate-50 disabled:opacity-50"
+          >
+            {loadingPast ? "Loading…" : past ? "Hide past chats" : "Past chats"}
+          </button>
+        </div>
+      </div>
+
+      {pastError && (
+        <p
+          role="alert"
+          className="rounded-xl bg-red-50 px-3 py-2 text-xs text-red-700"
+        >
+          {pastError}
+        </p>
+      )}
+
+      {past && (
+        <div className="rounded-xl border border-slate-200 bg-white">
+          {past.length === 0 ? (
+            <p className="px-3 py-3 text-xs text-slate-500">
+              No past chats yet. Ask something and it will be saved here.
+            </p>
+          ) : (
+            <ul className="max-h-56 divide-y divide-slate-100 overflow-y-auto">
+              {past.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => openChat(item.id)}
+                    disabled={loadingPast}
+                    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-xs transition hover:bg-amber-50 disabled:opacity-50 ${
+                      item.id === sessionId ? "bg-amber-50" : ""
+                    }`}
+                  >
+                    <span className="min-w-0 flex-1 truncate text-slate-800">
+                      {item.title}
+                    </span>
+                    <span className="shrink-0 text-[11px] text-slate-400">
+                      {formatDate(item.updatedAt)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
 
       {messages.length === 0 && (
         <div className="flex flex-wrap gap-1.5">
