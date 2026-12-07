@@ -34,3 +34,7 @@ export function servicesOf(rates: Rate[]) {
   for (const rate of rates) services.set(rate.service_code, rate.service_name);
   return [...services].map(([code, name]) => ({ code, name }));
 }
+
+export async function getRate(id: string) {
+  return authedFetch<Rate>(`/rates/${id}`);
+}
