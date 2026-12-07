@@ -164,6 +164,15 @@ export async function DeadlineWork({ id, role }: { id: string; role: Role }) {
           ← All deadlines
         </Link>
         {role === "admin" && (
+          <Link
+            href={`/reception/deadlines?edit=${deadline.id}`}
+            scroll={false}
+            className="ml-auto rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Edit
+          </Link>
+        )}
+        {role === "admin" && (
           <ConfirmButton
             action={deleteDeadline}
             fields={{ id: deadline.id, title: deadline.title }}

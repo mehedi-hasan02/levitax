@@ -4,15 +4,17 @@ import { getDashboardSummary } from "@/features/dashboard/api";
 import { StaffSays } from "@/features/desks/components/desk-panel";
 import { DESKS_BY_ID } from "@/features/office/office-plan";
 import { getCurrentUser } from "@/lib/auth";
-import { first, formatDate, plural } from "@/lib/format";
+import { first, formatDate, plural, todayInDhaka } from "@/lib/format";
 
 import {
   DEADLINE_FILTERS,
+  getDeadline,
   listDeadlines,
   type Deadline,
   type DeadlineFilter,
   type TaxType,
 } from "../api";
+import { DeadlineForm } from "./deadline-form";
 import { DeadlineWork } from "./deadline-work";
 import { StatusButton } from "./status-button";
 
@@ -141,10 +143,36 @@ export async function DeadlineDesk({ query }: { query: Query }) {
   const filter = parseFilter(first(query.show));
   const saved = first(query.saved);
   const workId = first(query.work);
+  const editId = first(query.edit);
+  const adding = first(query.new) === "1";
 
   if (workId) {
     const user = await getCurrentUser();
     return <DeadlineWork id={workId} role={user.role} />;
+  }
+
+  if (adding || editId) {
+    const [user, editing] = await Promise.all([
+      getCurrentUser(),
+      editId ? getDeadline(editId) : Promise.resolve(null),
+    ]);
+    if (user.role !== "admin") {
+      return (
+        <StaffSays color={COLOR}>
+          Sorry, only admins can add or change deadlines.
+        </StaffSays>
+      );
+    }
+    return (
+      <>
+        <StaffSays color={COLOR}>
+          {editing
+            ? `Sure, let's update ${editing.title}.`
+            : "A new due date? Tell me about it and I'll keep track."}
+        </StaffSays>
+        <DeadlineForm deadline={editing} today={todayInDhaka()} />
+      </>
+    );
   }
 
   const [user, summary, page] = await Promise.all([
@@ -189,6 +217,15 @@ export async function DeadlineDesk({ query }: { query: Query }) {
             {option === "overdue" && ` (${overdue})`}
           </Link>
         ))}
+        {canEdit && (
+          <Link
+            href="/reception/deadlines?new=1"
+            scroll={false}
+            className="ml-auto rounded-full bg-red-500 px-3 py-1 text-xs font-semibold text-white transition hover:bg-red-400"
+          >
+            + Add deadline
+          </Link>
+        )}
       </div>
 
       {page.items.length === 0 ? (

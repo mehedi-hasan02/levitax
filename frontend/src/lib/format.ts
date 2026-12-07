@@ -63,3 +63,9 @@ export function dueText(days: number, overdue: boolean) {
   if (days === 0) return "due today";
   return `due in ${plural(days, "day")}`;
 }
+
+export function fiscalYearOf(day: string) {
+  const [year, month] = day.split("-").map(Number);
+  const start = month >= 7 ? year : year - 1;
+  return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
+}
