@@ -44,14 +44,53 @@ export type Breakdown = {
 
 type PaymentPage = { items: Payment[]; total: number };
 
-export const PAYMENT_FILTERS = ["all", "pending", "deposited"] as const;
+export const PAYMENT_FILTERS = [
+  "all",
+  "pending",
+  "deposited",
+  "certificates",
+] as const;
 
 export type PaymentFilter = (typeof PAYMENT_FILTERS)[number];
 
 export async function listPayments(filter: PaymentFilter) {
+  if (filter === "certificates") {
+    const page = await authedFetch<PaymentPage>(
+      "/payments?deposit_status=deposited&size=100",
+    );
+    const items = page.items.filter((payment) => !payment.certificate_issued);
+    return { items, total: items.length };
+  }
   const query = new URLSearchParams({ size: "50" });
   if (filter !== "all") query.set("deposit_status", filter);
   return authedFetch<PaymentPage>(`/payments?${query}`);
+}
+
+export async function listPaymentsBetween(
+  range: { from: string; to: string },
+  status?: "pending",
+) {
+  const query = new URLSearchParams({
+    size: "100",
+    date_from: range.from,
+    date_to: range.to,
+  });
+  if (status) query.set("deposit_status", status);
+  return authedFetch<PaymentPage>(`/payments?${query}`);
+}
+
+export async function listPendingPayments() {
+  return authedFetch<PaymentPage>("/payments?deposit_status=pending&size=100");
+}
+
+export function totalsOf(payments: Payment[]) {
+  let tds = 0;
+  let vds = 0;
+  for (const payment of payments) {
+    tds += Number(payment.tds_amount);
+    vds += Number(payment.vds_amount);
+  }
+  return { count: payments.length, tds, vds };
 }
 
 export async function getPayment(id: string) {

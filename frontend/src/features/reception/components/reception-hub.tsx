@@ -1,28 +1,46 @@
 import Link from "next/link";
 
 import { getDashboardSummary } from "@/features/dashboard/api";
+import { listDeadlines } from "@/features/deadlines/api";
 import { StaffSays } from "@/features/desks/components/desk-panel";
 import { buildDeskNotes } from "@/features/office/desk-notes";
 import { DESKS_BY_ID } from "@/features/office/office-plan";
+import { listPendingPayments } from "@/features/payments/api";
 import { getCurrentUser } from "@/lib/auth";
 
 import { TASK_IDS, TASKS } from "../tasks";
+import { buildWork } from "../work";
 import { ReceptionChat } from "./reception-chat";
+import { TodaysWork } from "./todays-work";
 
 export async function ReceptionHub() {
-  const [user, summary] = await Promise.all([
+  const [user, summary, pending, open] = await Promise.all([
     getCurrentUser(),
     getDashboardSummary(),
+    listPendingPayments(),
+    listDeadlines("open"),
   ]);
   const notes = buildDeskNotes(user, summary);
   const firstName = user.full_name.split(" ")[0];
+  const work = buildWork({
+    role: user.role,
+    summary,
+    pending: pending.items,
+    open: open.items,
+  });
 
   return (
     <>
       <StaffSays color={DESKS_BY_ID.assistant.color}>
-        Hi {firstName}! Tell me what you need and I&apos;ll get the right
-        colleague on it.
+        Hi {firstName}! Start with today&apos;s work below, or ask me anything
+        and I&apos;ll get the right colleague on it.
       </StaffSays>
+
+      <TodaysWork role={user.role} items={work} />
+
+      <h3 className="text-xs font-semibold tracking-wide text-slate-500 uppercase">
+        Desks
+      </h3>
 
       <div className="grid grid-cols-2 gap-2">
         {TASK_IDS.map((id) => {

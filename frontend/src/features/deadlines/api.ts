@@ -25,6 +25,14 @@ export const DEADLINE_FILTERS = ["open", "overdue", "done", "all"] as const;
 
 export type DeadlineFilter = (typeof DEADLINE_FILTERS)[number];
 
+export function isDepositDeadline(deadline: Deadline) {
+  return deadline.tax_type === "TDS" || deadline.tax_type === "VDS";
+}
+
+export async function getDeadline(id: string) {
+  return authedFetch<Deadline>(`/deadlines/${id}`);
+}
+
 export async function listDeadlines(filter: DeadlineFilter) {
   const query = new URLSearchParams({ size: "100" });
   if (filter === "open") query.set("status", "open");

@@ -13,6 +13,7 @@ import {
   type DeadlineFilter,
   type TaxType,
 } from "../api";
+import { DeadlineWork } from "./deadline-work";
 import { StatusButton } from "./status-button";
 
 const COLOR = DESKS_BY_ID.deadlines.color;
@@ -95,13 +96,27 @@ function DeadlineCard({
             {` · FY ${deadline.fiscal_year}`}
           </p>
         </div>
-        {canEdit && (
-          <StatusButton
-            id={deadline.id}
-            title={deadline.title}
-            done={done}
-            show={show}
-          />
+        {!done ? (
+          <Link
+            href={`/reception/deadlines?work=${deadline.id}`}
+            scroll={false}
+            className={`shrink-0 rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              canEdit
+                ? "bg-emerald-600 text-white hover:bg-emerald-500"
+                : "border border-slate-200 text-slate-600 hover:bg-slate-50"
+            }`}
+          >
+            {canEdit ? "Do it" : "Open"}
+          </Link>
+        ) : (
+          canEdit && (
+            <StatusButton
+              id={deadline.id}
+              title={deadline.title}
+              done={done}
+              show={show}
+            />
+          )
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -125,6 +140,12 @@ function DeadlineCard({
 export async function DeadlineDesk({ query }: { query: Query }) {
   const filter = parseFilter(first(query.show));
   const saved = first(query.saved);
+  const workId = first(query.work);
+
+  if (workId) {
+    const user = await getCurrentUser();
+    return <DeadlineWork id={workId} role={user.role} />;
+  }
 
   const [user, summary, page] = await Promise.all([
     getCurrentUser(),
@@ -139,7 +160,7 @@ export async function DeadlineDesk({ query }: { query: Query }) {
   const intro = saved
     ? `Done! ${saved}.`
     : overdue > 0
-      ? `Hi ${firstName}! ${plural(overdue, "deadline")} ${overdue === 1 ? "is" : "are"} overdue. ${canEdit ? "Mark them done once they're filed." : "An admin can mark them done."}`
+      ? `Hi ${firstName}! ${plural(overdue, "deadline")} ${overdue === 1 ? "is" : "are"} overdue. ${canEdit ? "Press Do it and I'll walk you through it." : "Open one to see what needs doing."}`
       : upcoming
         ? `Hi ${firstName}! Nothing is overdue. Next up: ${upcoming.title}, ${upcoming.days_left === 0 ? "due today" : `in ${plural(upcoming.days_left, "day")}`}.`
         : `Hi ${firstName}! There are no open deadlines right now.`;
@@ -190,7 +211,8 @@ export async function DeadlineDesk({ query }: { query: Query }) {
       )}
       {!canEdit && (
         <p className="text-center text-xs text-slate-400">
-          You can view deadlines. Only admins can mark them done.
+          You can view deadlines and prepare the work. Only admins can mark them
+          done.
         </p>
       )}
     </>

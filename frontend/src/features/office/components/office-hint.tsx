@@ -18,7 +18,7 @@ export function OfficeHint() {
         </Link>
       )}
       <span className="hidden rounded-full bg-white/85 px-3 py-1.5 text-xs text-slate-600 shadow-sm sm:inline">
-        Drag to look around · Scroll to zoom
+        Click anyone to open their desk · Drag to look · Scroll to zoom
       </span>
     </div>
   );

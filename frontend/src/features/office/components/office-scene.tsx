@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { DeskNotes } from "../desk-notes";
 import type { OfficeScript } from "../errands";
-import { focusFromPath, TASKS } from "@/features/reception/tasks";
+import { focusFromPath, TASK_IDS, TASKS } from "@/features/reception/tasks";
 
 import { useOfficeEvents, type Visit } from "../office-events";
 import { DESKS_BY_ID, STAFF_DESKS, type DeskId } from "../office-plan";
@@ -115,9 +115,12 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
   const atReception = focus !== null;
   const handleSelect = useCallback(
     (id: DeskId) => {
-      if (id !== "assistant" && id !== "manager") {
-        handleSay(id, "Please ask at Reception 🙂");
+      const task = TASK_IDS.find((taskId) => TASKS[taskId].desk === id);
+      if (task) {
+        handleSay(id, "Coming! Reception will bring my desk over 🙂");
         window.setTimeout(() => handleSay(id, null), 2500);
+        router.push(`/reception/${task}`, { scroll: false });
+        return;
       }
       if (!atReception) router.push("/reception", { scroll: false });
     },

@@ -6,7 +6,15 @@ import { DESKS_BY_ID } from "@/features/office/office-plan";
 import { listRates, servicesOf } from "@/features/rates/api";
 import { listVendors } from "@/features/vendors/api";
 import { getCurrentUser } from "@/lib/auth";
-import { first, formatDate, plural, taka, todayInDhaka } from "@/lib/format";
+import {
+  first,
+  formatDate,
+  isMonth,
+  monthLabel,
+  plural,
+  taka,
+  todayInDhaka,
+} from "@/lib/format";
 
 import {
   PAYMENT_FILTERS,
@@ -15,8 +23,13 @@ import {
   type Payment,
   type PaymentFilter,
 } from "../api";
+import { MonthDeposit } from "./month-deposit";
 import { PaymentForm } from "./payment-form";
-import { CertificateButton, DepositForm } from "./payment-steps";
+import {
+  CertificateButton,
+  DepositForm,
+  IssueAllButton,
+} from "./payment-steps";
 
 const COLOR = DESKS_BY_ID.payments.color;
 
@@ -26,6 +39,7 @@ const FILTER_LABELS: Record<PaymentFilter, string> = {
   all: "All",
   pending: "Waiting to deposit",
   deposited: "Deposited",
+  certificates: "Certificate due",
 };
 
 function parseFilter(value: string | undefined): PaymentFilter {
@@ -168,11 +182,13 @@ export async function PaymentDesk({ query }: { query: Query }) {
   const saved = first(query.saved);
   const depositId = first(query.deposit);
   const adding = first(query.new) === "1";
+  const month = first(query.month);
 
   const user = await getCurrentUser();
   const canEdit = user.role === "admin";
 
   if (adding) return <NewPayment canSave={canEdit} />;
+  if (isMonth(month)) return <MonthDeposit month={month} role={user.role} />;
   if (depositId && canEdit) return <DepositPayment id={depositId} />;
 
   const [summary, page] = await Promise.all([
@@ -180,6 +196,13 @@ export async function PaymentDesk({ query }: { query: Query }) {
     listPayments(filter),
   ]);
   const firstName = user.full_name.split(" ")[0];
+  const pendingMonths = [
+    ...new Set(
+      page.items
+        .filter((payment) => payment.deposit_status === "pending")
+        .map((payment) => payment.payment_date.slice(0, 7)),
+    ),
+  ].sort();
   const { pending_deposits: deposits, certificates_to_issue: certificates } =
     summary;
 
@@ -213,6 +236,7 @@ export async function PaymentDesk({ query }: { query: Query }) {
           >
             {FILTER_LABELS[option]}
             {option === "pending" && ` (${deposits.count})`}
+            {option === "certificates" && ` (${certificates})`}
           </Link>
         ))}
         <Link
@@ -223,6 +247,26 @@ export async function PaymentDesk({ query }: { query: Query }) {
           {canEdit ? "+ Record payment" : "Calculate a deduction"}
         </Link>
       </div>
+
+      {filter === "pending" && pendingMonths.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="text-slate-500">Deposit a whole month:</span>
+          {pendingMonths.map((month) => (
+            <Link
+              key={month}
+              href={`/reception/payments?month=${month}`}
+              scroll={false}
+              className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-0.5 font-medium text-violet-800 hover:bg-violet-100"
+            >
+              {monthLabel(month)}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {filter === "certificates" && canEdit && page.items.length > 1 && (
+        <IssueAllButton count={page.items.length} />
+      )}
 
       {page.items.length === 0 ? (
         <p className="py-6 text-center text-sm text-slate-500">
