@@ -223,57 +223,43 @@ BASE=https://levitax-api.onrender.com
 TOKEN=$(curl -s -X POST $BASE/api/v1/auth/login \
   -d "username=admin@levitax.com&password=Demo@12345" \
   | python3 -c "import sys, json; print(json.load(sys.stdin)['access_token'])")
-
-curl -s $BASE/api/v1/auth/me -H "Authorization: Bearer $TOKEN"
 ```
 
-```json
-{ "id": "5ab27dd8-…", "email": "admin@levitax.com", "full_name": "Nasrin Sultana", "role": "admin", "is_active": true, … }
-```
-
-**CRUD on vendors.** List with a filter (vendors without a TIN):
+**CRUD on vendors** (list with a filter, create, update, delete):
 
 ```bash
 curl -s "$BASE/api/v1/vendors?has_tin=false" -H "Authorization: Bearer $TOKEN"
-```
-
-Create (201):
-
-```bash
 curl -s -X POST $BASE/api/v1/vendors -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name": "Teesta Catering", "vendor_type": "company", "tin": "123456789012", "phone": "01711000000"}'
-```
-
-```json
-{ "id": "704d2d56-…", "name": "Teesta Catering", "vendor_type": "company", "tin": "123456789012", "bin": null, "is_active": true, … }
-```
-
-Get one, update, and delete (204):
-
-```bash
-curl -s $BASE/api/v1/vendors/<id> -H "Authorization: Bearer $TOKEN"
+  -d '{"name": "Teesta Catering", "vendor_type": "company", "tin": "123456789012"}'
 curl -s -X PATCH $BASE/api/v1/vendors/<id> -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" -d '{"bin": "1234567890123"}'
 curl -s -X DELETE $BASE/api/v1/vendors/<id> -H "Authorization: Bearer $TOKEN"
 ```
 
-Errors have one shape. Creating a second vendor with the same TIN gives 409:
+**Chat with the AI assistant:**
+
+```bash
+curl -s -X POST $BASE/api/v1/chat -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"message": "How much TDS and VDS on a 50,000 taka IT services bill from Surma IT Solutions?"}'
+```
 
 ```json
 {
-  "error": {
-    "code": "VENDOR_TIN_EXISTS",
-    "message": "A vendor with this TIN already exists.",
-    "details": null
-  }
+  "session_id": "db2acc4c-…",
+  "answer": "… TDS: BDT 5,000.00 (10.00%) … VDS: BDT 2,500.00 (5.00%) …",
+  "tool_calls": [
+    { "name": "search_rates", "status": "ok" },
+    { "name": "get_vendor_status", "status": "ok" },
+    { "name": "calculate_deduction", "status": "ok" }
+  ],
+  "sources": []
 }
 ```
 
-An accountant trying to create a vendor gets 403 `ADMIN_REQUIRED`.
-
-**MCP:** connect any MCP client to `$BASE/mcp` with the header `X-API-Key: <MCP_API_KEY>`, or run it over
-stdio. See [backend/README.md](backend/README.md#mcp-server).
+Send `session_id` back with the next message to continue the same chat. A law question such as
+`"How do I issue Mushak 6.6?"` fills `sources` with the documents the answer came from.
 
 ## Deployment
 
