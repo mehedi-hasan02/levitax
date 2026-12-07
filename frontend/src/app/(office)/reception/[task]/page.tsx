@@ -16,6 +16,7 @@ import {
   isTaskId,
   type TaskId,
 } from "@/features/reception/tasks";
+import { TeamDesk } from "@/features/team/components/team-desk";
 import { VendorDesk } from "@/features/vendors/components/vendor-desk";
 
 type Query = Record<string, string | string[] | undefined>;
@@ -29,6 +30,7 @@ const DESK_CONTENT: Record<
   deadlines: DeadlineDesk,
   rates: RateDesk,
   library: LibraryDesk,
+  team: TeamDesk,
 };
 
 export function generateStaticParams() {

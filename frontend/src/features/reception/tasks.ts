@@ -6,6 +6,7 @@ export const TASK_IDS = [
   "deadlines",
   "rates",
   "library",
+  "team",
 ] as const;
 
 export type TaskId = (typeof TASK_IDS)[number];
@@ -59,6 +60,14 @@ export const TASKS: Record<TaskId, Task> = {
     description: "Search the law documents",
     request: "We need to look something up in the law.",
     reply: "Let's search together.",
+  },
+  team: {
+    id: "team",
+    desk: "assistant",
+    label: "Team",
+    description: "Staff, roles and sign-ins",
+    request: "Here's the staff list.",
+    reply: "Here's the staff list.",
   },
 };
 

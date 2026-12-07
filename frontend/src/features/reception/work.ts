@@ -145,6 +145,7 @@ export const QUICK_ACTIONS: Record<Role, { label: string; href: string }[]> = {
   admin: [
     { label: "+ Record a bill", href: "/reception/payments?new=1" },
     { label: "+ Add a vendor", href: "/reception/vendors?new=1" },
+    { label: "Team", href: "/reception/team" },
   ],
   accountant: [
     { label: "Check a bill's deduction", href: "/reception/payments?new=1" },

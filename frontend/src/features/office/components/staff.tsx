@@ -364,7 +364,7 @@ export function Staff({
       state.runs.push(newRun(steps, ["manager"]));
     }
 
-    if (next.task) {
+    if (next.task && TASKS[next.task].desk !== "assistant") {
       const task = TASKS[next.task];
       delegate(state, map, [
         { desk: task.desk, ask: task.request, reply: task.reply },

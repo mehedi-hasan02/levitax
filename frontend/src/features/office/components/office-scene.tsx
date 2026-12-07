@@ -115,7 +115,10 @@ export default function OfficeScene({ notes, script }: OfficeSceneProps) {
   const atReception = focus !== null;
   const handleSelect = useCallback(
     (id: DeskId) => {
-      const task = TASK_IDS.find((taskId) => TASKS[taskId].desk === id);
+      const task =
+        id === "assistant"
+          ? undefined
+          : TASK_IDS.find((taskId) => TASKS[taskId].desk === id);
       if (task) {
         handleSay(id, "Coming! Reception will bring my desk over 🙂");
         window.setTimeout(() => handleSay(id, null), 2500);

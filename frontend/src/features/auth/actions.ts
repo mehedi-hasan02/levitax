@@ -38,7 +38,9 @@ export async function login(
       const message =
         error.status === 401 || error.status === 422
           ? "Wrong email or password."
-          : error.message;
+          : error.code === "ACCOUNT_DISABLED"
+            ? "This account is turned off. Ask an admin to turn it back on."
+            : error.message;
       return { email, error: message };
     }
     throw error;

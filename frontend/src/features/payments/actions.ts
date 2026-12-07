@@ -220,9 +220,7 @@ export async function depositMonth(
   );
 }
 
-export async function issueAllCertificates(
-  _previous: PaymentStepState,
-): Promise<PaymentStepState> {
+export async function issueAllCertificates(): Promise<PaymentStepState> {
   let issued = 0;
   try {
     const { items } = await listPayments("certificates");

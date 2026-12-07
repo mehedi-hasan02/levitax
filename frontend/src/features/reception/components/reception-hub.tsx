@@ -43,32 +43,37 @@ export async function ReceptionHub() {
       </h3>
 
       <div className="grid grid-cols-2 gap-2">
-        {TASK_IDS.map((id) => {
-          const task = TASKS[id];
-          const desk = DESKS_BY_ID[task.desk];
-          const note = notes[task.desk];
-          return (
-            <Link
-              key={id}
-              href={`/reception/${id}`}
-              scroll={false}
-              className="group space-y-1 rounded-xl border border-slate-200 bg-white p-3 transition hover:-translate-y-0.5 hover:shadow-md"
-              style={{ borderTopColor: desk.color, borderTopWidth: 3 }}
-            >
-              <p className="text-sm font-semibold text-slate-900">
-                {task.label}
-              </p>
-              <p className="text-xs text-slate-500">{task.description}</p>
-              <p
-                className={`text-[11px] ${
-                  note?.alert ? "font-medium text-red-600" : "text-slate-400"
-                }`}
+        {TASK_IDS.filter((id) => id !== "team" || user.role === "admin").map(
+          (id) => {
+            const task = TASKS[id];
+            const desk = DESKS_BY_ID[task.desk];
+            const note =
+              id === "team"
+                ? { note: "Add people, set roles" }
+                : notes[task.desk];
+            return (
+              <Link
+                key={id}
+                href={`/reception/${id}`}
+                scroll={false}
+                className="group space-y-1 rounded-xl border border-slate-200 bg-white p-3 transition hover:-translate-y-0.5 hover:shadow-md"
+                style={{ borderTopColor: desk.color, borderTopWidth: 3 }}
               >
-                {note?.note ?? desk.title}
-              </p>
-            </Link>
-          );
-        })}
+                <p className="text-sm font-semibold text-slate-900">
+                  {task.label}
+                </p>
+                <p className="text-xs text-slate-500">{task.description}</p>
+                <p
+                  className={`text-[11px] ${
+                    note?.alert ? "font-medium text-red-600" : "text-slate-400"
+                  }`}
+                >
+                  {note?.note ?? desk.title}
+                </p>
+              </Link>
+            );
+          },
+        )}
       </div>
 
       <ReceptionChat />
