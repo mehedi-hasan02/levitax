@@ -26,12 +26,13 @@ export type Vendor = {
 
 type VendorPage = { items: Vendor[]; total: number };
 
-export type VendorFilter = "all" | "missing-tin" | "missing-bin";
+export type VendorFilter = "all" | "missing-tin" | "missing-bin" | "inactive";
 
 export async function listVendors(filter: VendorFilter, search?: string) {
   const query = new URLSearchParams({ size: "100" });
   if (filter === "missing-tin") query.set("has_tin", "false");
   if (filter === "missing-bin") query.set("has_bin", "false");
+  if (filter === "inactive") query.set("is_active", "false");
   if (search && search.trim().length >= 2) query.set("search", search.trim());
   return authedFetch<VendorPage>(`/vendors?${query}`);
 }

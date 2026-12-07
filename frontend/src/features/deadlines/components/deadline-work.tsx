@@ -14,6 +14,9 @@ import {
   taka,
 } from "@/lib/format";
 
+import { ConfirmButton } from "@/features/desks/components/confirm-button";
+
+import { deleteDeadline } from "../actions";
 import { getDeadline, isDepositDeadline, type Deadline } from "../api";
 import { StatusButton } from "./status-button";
 
@@ -152,13 +155,24 @@ export async function DeadlineWork({ id, role }: { id: string; role: Role }) {
         </p>
       )}
 
-      <Link
-        href="/reception/deadlines"
-        scroll={false}
-        className="block text-center text-xs text-slate-500 hover:text-slate-800"
-      >
-        ← All deadlines
-      </Link>
+      <div className="flex items-center justify-between gap-2">
+        <Link
+          href="/reception/deadlines"
+          scroll={false}
+          className="text-xs text-slate-500 hover:text-slate-800"
+        >
+          ← All deadlines
+        </Link>
+        {role === "admin" && (
+          <ConfirmButton
+            action={deleteDeadline}
+            fields={{ id: deadline.id, title: deadline.title }}
+            label="Delete deadline"
+            busyLabel="Deleting…"
+            confirm={`Delete "${deadline.title}"?`}
+          />
+        )}
+      </div>
     </>
   );
 }

@@ -6,6 +6,9 @@ import { getDashboardSummary } from "@/features/dashboard/api";
 import { DESKS_BY_ID } from "@/features/office/office-plan";
 import { getCurrentUser } from "@/lib/auth";
 
+import { ConfirmButton } from "@/features/desks/components/confirm-button";
+
+import { deleteVendor, setVendorActive } from "../actions";
 import { getVendor, listVendors, type Vendor, type VendorFilter } from "../api";
 import { VendorForm } from "./vendor-form";
 
@@ -18,7 +21,11 @@ function first(value: string | string[] | undefined) {
 }
 
 function parseFilter(value: string | undefined): VendorFilter {
-  return value === "missing-tin" || value === "missing-bin" ? value : "all";
+  return value === "missing-tin" ||
+    value === "missing-bin" ||
+    value === "inactive"
+    ? value
+    : "all";
 }
 
 function IdBadge({ label, value }: { label: string; value: string | null }) {
@@ -62,6 +69,11 @@ function VendorCard({ vendor, canEdit }: { vendor: Vendor; canEdit: boolean }) {
       <div className="flex flex-wrap gap-2">
         <IdBadge label="TIN" value={vendor.tin} />
         <IdBadge label="BIN" value={vendor.bin} />
+        {!vendor.is_active && (
+          <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
+            Turned off
+          </span>
+        )}
       </div>
     </li>
   );
@@ -71,6 +83,7 @@ const FILTERS: { value: VendorFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "missing-tin", label: "Missing TIN" },
   { value: "missing-bin", label: "Missing BIN" },
+  { value: "inactive", label: "Turned off" },
 ];
 
 export async function VendorDesk({ query }: { query: Query }) {
@@ -101,6 +114,35 @@ export async function VendorDesk({ query }: { query: Query }) {
               : "Great! Tell me about the new vendor."}
         </StaffSays>
         <VendorForm vendor={editing} canEdit={canEdit} />
+        {editing && canEdit && (
+          <div className="flex items-start justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+            <p className="text-xs text-slate-500">
+              {editing.is_active
+                ? "Stopped working with this vendor? Turn it off to hide it, or delete it if it has no payments."
+                : "This vendor is turned off and hidden when you record a bill."}
+            </p>
+            <div className="flex shrink-0 flex-col items-end gap-1.5">
+              <ConfirmButton
+                action={setVendorActive}
+                fields={{
+                  id: editing.id,
+                  name: editing.name,
+                  active: String(!editing.is_active),
+                }}
+                label={editing.is_active ? "Turn off" : "Turn on"}
+                busyLabel="Saving…"
+                tone={editing.is_active ? "calm" : "go"}
+              />
+              <ConfirmButton
+                action={deleteVendor}
+                fields={{ id: editing.id, name: editing.name }}
+                label="Delete"
+                busyLabel="Deleting…"
+                confirm={`Delete ${editing.name} for good?`}
+              />
+            </div>
+          </div>
+        )}
       </>
     );
   }

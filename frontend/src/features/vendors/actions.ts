@@ -70,3 +70,58 @@ export async function saveVendor(
     `/reception/vendors?saved=${encodeURIComponent(`${values.name} ${verb}`)}`,
   );
 }
+
+export type VendorStepState = { error?: string };
+
+function vendorsPage(message: string): never {
+  revalidatePath("/", "layout");
+  redirect(`/reception/vendors?saved=${encodeURIComponent(message)}`);
+}
+
+export async function deleteVendor(
+  _previous: VendorStepState,
+  formData: FormData,
+): Promise<VendorStepState> {
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "The vendor");
+  try {
+    await authedFetch(`/vendors/${id}`, { method: "DELETE" });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 403)
+      return { error: "Only admins can delete vendors." };
+    if (error.status === 409) {
+      return {
+        error:
+          "This vendor has payments on record, so it can't be deleted. Turn it off instead.",
+      };
+    }
+    return { error: error.message };
+  }
+  vendorsPage(`${name} deleted`);
+}
+
+export async function setVendorActive(
+  _previous: VendorStepState,
+  formData: FormData,
+): Promise<VendorStepState> {
+  const id = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "The vendor");
+  const active = formData.get("active") === "true";
+  try {
+    await authedFetch(`/vendors/${id}`, {
+      method: "PATCH",
+      json: { is_active: active },
+    });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 403)
+      return { error: "Only admins can change vendors." };
+    return { error: error.message };
+  }
+  vendorsPage(
+    active
+      ? `${name} is turned on again`
+      : `${name} is turned off. It won't appear when you record a bill`,
+  );
+}

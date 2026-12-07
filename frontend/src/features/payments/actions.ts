@@ -247,3 +247,23 @@ export async function issueAllCertificates(): Promise<PaymentStepState> {
 
   done(`${plural(issued, "certificate")} issued`);
 }
+
+export async function deletePayment(
+  _previous: PaymentStepState,
+  formData: FormData,
+): Promise<PaymentStepState> {
+  const id = String(formData.get("id") ?? "");
+  const invoice = String(formData.get("invoice_no") ?? "");
+  try {
+    await authedFetch(`/payments/${id}`, { method: "DELETE" });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 403)
+      return { error: "Only admins can delete payments." };
+    if (error.status === 409) {
+      return { error: "Deposited payments are locked and can't be deleted." };
+    }
+    return { error: error.message };
+  }
+  done(`Payment ${invoice} deleted`);
+}

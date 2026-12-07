@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { getDashboardSummary } from "@/features/dashboard/api";
+import { ConfirmButton } from "@/features/desks/components/confirm-button";
 import { StaffSays } from "@/features/desks/components/desk-panel";
 import { DESKS_BY_ID } from "@/features/office/office-plan";
 import { listRates, servicesOf } from "@/features/rates/api";
@@ -23,6 +24,7 @@ import {
   type Payment,
   type PaymentFilter,
 } from "../api";
+import { deletePayment } from "../actions";
 import { MonthDeposit } from "./month-deposit";
 import { PaymentForm } from "./payment-form";
 import {
@@ -109,6 +111,17 @@ function PaymentCard({
           <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[11px] font-medium text-sky-700">
             Certificate issued
           </span>
+        )}
+        {canEdit && pending && (
+          <div className="ml-auto">
+            <ConfirmButton
+              action={deletePayment}
+              fields={{ id: payment.id, invoice_no: payment.invoice_no }}
+              label="Delete"
+              busyLabel="Deleting…"
+              confirm={`Delete payment ${payment.invoice_no}? Only do this if it was entered by mistake.`}
+            />
+          </div>
         )}
       </div>
     </li>
