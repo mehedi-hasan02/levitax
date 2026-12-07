@@ -52,7 +52,9 @@ export default function OfficeLayout({ children }: LayoutProps<"/">) {
           </Suspense>
         </div>
 
-        <OfficeHint />
+        <Suspense fallback={null}>
+          <OfficeHint />
+        </Suspense>
 
         {children}
       </main>
