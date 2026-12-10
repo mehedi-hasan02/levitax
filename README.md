@@ -7,12 +7,12 @@ bill, deposit that money to the government on time, and give the supplier a cert
 the right deduction for every bill, tracks every deposit and deadline, and has an AI assistant that answers
 questions from the company's own data and from the tax law, citing its sources.
 
-| Link                        | URL                                       |
-| --------------------------- | ----------------------------------------- |
-| Live API (Swagger)          | https://levitax-api.onrender.com/docs     |
-| Demo video (Google Drive)   | VIDEO_LINK_HERE                           |
-| Git repository              | https://github.com/mehedi-hasan02/levitax |
-| Live app (frontend, Vercel) | https://levitax.vercel.app/               |
+| Link                        | URL                                                                                |
+| --------------------------- | ---------------------------------------------------------------------------------- |
+| Live API (Swagger)          | https://levitax-api.onrender.com/docs                                              |
+| Demo video (Google Drive)   | https://drive.google.com/file/d/1-eq9y7hNiOSrEmkoqLE2b1A26H1OFIE-/view?usp=sharing |
+| Git repository              | https://github.com/mehedi-hasan02/levitax                                          |
+| Live app (frontend, Vercel) | https://levitax.vercel.app/                                                        |
 
 **Demo accounts** (password `Demo@12345`): `admin@levitax.com`, `accountant@levitax.com` and
 `auditor@levitax.com`.
